@@ -153,7 +153,9 @@ function route(){flush();hist=location.hash==='#history';list=location.hash==='#
   si=Math.min(get('cur')||0,P.S.length-1);ci=0;ng=full=flip=vall=arm=false;vi=firstCard(0);bad=false;draw();if(step===2)play()}
 /* 最後に練習した題 */
 const recent=()=>{let b=D[0],t=0;for(const p of D)for(const v of Object.values(kv['p'+p.n]||{}))if(v[1]>t){t=v[1];b=p}return b};
-const go=(n,s)=>{const h=`#p${n}-s${s+1}`;if(location.hash===h)route();else location.hash=h;scrollTo(0,0)};
+/* 画面の移動では「戻る」の履歴を増やさない（1回戻ればトップに戻れるように） */
+const nav=h=>{window.history.replaceState(null,'',h);route();scrollTo(0,0)};
+const go=(n,s)=>nav(`#p${n}-s${s+1}`);
 const firstCard=from=>{for(let k=0;k<P.V.length;k++){const i=(from+k)%P.V.length;if(get('v'+i)!==1)return i}return -1};
 const senEn=s=>s.e.map(E).join(' <i>/</i> ');
 const stuck=()=>P.S.map((s,i)=>i).filter(i=>get('s'+i)===0);
@@ -258,8 +260,8 @@ const A={fwd(){stop();fwd();paint()},back(){stop();ci=Math.max(0,ci-1);paint()},
   flip(){flip=!flip;draw()},requiz(){P.Q.forEach((q,i)=>put('q'+i,null));draw();scrollTo(0,0)},
   mark(){const k=P.n+'d'+step,on=dget(today(),k);dput(k,on?null:1);relog(P.n);stop();draw()},
   next(){if(step<4)go(P.n,step+1);else{const n=D[D.indexOf(P)+1];n?go(n.n,0):A.hist()}},
-  all(){location.hash='#list';scrollTo(0,0)},
-  hist(){location.hash='#history';scrollTo(0,0)},
+  all(){nav('#list')},
+  hist(){nav('#history')},
   reset(){if(!arm){arm=true;draw();return}for(const k in kv['p'+P.n]||{})put(k,null);go(P.n,0)}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(!b){if(e.target.closest('#board'))toggle();return}
