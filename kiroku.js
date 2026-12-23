@@ -30,6 +30,7 @@ var APPS = [
   /* users：この人だけに表示する。ノーヒントで訳せた例文の数を、1日に同じ例文は1回として数える */
   {app:'eiken_ichi_check',  name:'1級 例文',       kind:'yaku',   key:'eiken1-log-v1',         goal:20,  unit:'題', users:['Kota']},
   {app:'eiken_yosho',   name:'1級 洋書風',     kind:'eiken',  key:'eiken_yosho_kid_daily', goal:100, unit:'問', users:['Kota']},
+  {app:'eiken_chobun_ichi', name:'1級 長文',   kind:'yaku',   key:'eiken-chobun-ichi-log-v1', goal:1, unit:'題', users:['Kota']},
   {app:'eiken_writing', name:'準1級 ライティング', kind:'yaku', key:'eiken-pre1w-log-v1',  goal:20,  unit:'題', users:['Kota'], mode:'r'}
 ];
 function apps(){ return APPS.filter(function(a){ return !a.users || a.users.indexOf(user) >= 0; }); }
