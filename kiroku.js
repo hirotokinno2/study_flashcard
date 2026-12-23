@@ -4,7 +4,16 @@
 (function(){
 'use strict';
 var URL_ = 'https://script.google.com/macros/s/AKfycbxP4kZABodOp_-6wnBv45hjzcBaQFkOVkdovTlFy8N_WAMWCJJ4C-gmF796ainBbHcR/exec';
-var KEY_ = 'WrtBax7GHB6IgZewiTeUnlbZ';
+/* 接続キーは合言葉で暗号化してある（アプリの問題データと同じ合言葉）。
+   合言葉を入れた端末では、合言葉から作った鍵が localStorage の PK_ に入っている */
+var KEY_ = '', PK_ = 'eiken-chobun-key', KBOX_ = 'CtieFchHyCyTb2nh+ReuSW8m8LmgBMrY9/RIm3Yt3o4eus5SK5mUHC9lpg/K+9y5C4cGsmNaEl2CSXoS';
+function un64(t){ var b = atob(t), u = new Uint8Array(b.length); for(var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function openKey(raw){
+  var box = un64(KBOX_);
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+    .then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM', iv:box.slice(0,12)}, k, box.slice(12)); })
+    .then(function(b){ KEY_ = new TextDecoder().decode(b); return KEY_; });
+}
 var USERS = ['Ocha','Kuma','Kota'];
 /* app：保存名、kind：記録の形、goal：1日に正解させる数（初期値）、unit：数え方 */
 var APPS = [
@@ -215,5 +224,33 @@ root.addEventListener('click', function(e){
   else if(k === 'cancel'){ view.edit = false; render(); }
   else if(k === 'savegoal') saveGoals();
 });
-load(false);
+/* ---------- 合言葉（この端末で最初の1回だけ） ---------- */
+var SALT_ = 'xsIF0KL7snSv++HIirHJWA==', waiting = false;
+function tryStored(){
+  var v = g(PK_); if(!v) return Promise.reject(new Error('none'));
+  return Promise.resolve().then(function(){ return openKey(un64(v)); });
+}
+function gate(){
+  waiting = true;
+  root.innerHTML = '<div class="kr-head"><b>毎日の目標</b></div><form class="kr-card kr-edit" id="krGate"><div class="kr-t">合言葉を入れてください</div>' +
+    '<div style="font-size:13px;line-height:1.6">この端末で最初の1回だけ必要です。わからないときは、おうちの人に聞いてください。</div>' +
+    '<input id="krPw" type="text" aria-label="合言葉" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px;font-size:16px;text-align:left">' +
+    '<button class="kr-btn" id="krGo">開く</button><div class="kr-note" id="krMsg" role="status" style="font-size:13px"></div></form>';
+  document.getElementById('krGate').onsubmit = function(e){
+    e.preventDefault();
+    var p = document.getElementById('krPw').value.toLowerCase().trim().split(/[\s\-・、,]+/).join(' '), msg = document.getElementById('krMsg'), go = document.getElementById('krGo');
+    if(!p) return;
+    go.disabled = true; msg.textContent = '確かめています';
+    var raw;
+    crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveBits'])
+      .then(function(m){ return crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:un64(SALT_), iterations:600000}, m, 256); })
+      .then(function(b){ raw = new Uint8Array(b); return openKey(raw); })
+      .then(function(){ s(PK_, b64(raw)); waiting = false; load(false); })
+      .catch(function(){ msg.textContent = '合言葉が違います。つづりを確かめてください。'; go.disabled = false; });
+  };
+}
+function begin(){ return tryStored().then(function(){ waiting = false; load(false); }); }
+/* アプリのほうで合言葉を入れて戻ってきたとき */
+window.addEventListener('pageshow', function(){ if(waiting) begin().catch(function(){}); });
+begin().catch(gate);
 })();

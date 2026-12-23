@@ -3,7 +3,16 @@
 (function(){
 'use strict';
 var URL_ = 'https://script.google.com/macros/s/AKfycbxP4kZABodOp_-6wnBv45hjzcBaQFkOVkdovTlFy8N_WAMWCJJ4C-gmF796ainBbHcR/exec';
-var KEY_ = 'WrtBax7GHB6IgZewiTeUnlbZ';
+/* 接続キーは合言葉で暗号化してある（アプリの問題データと同じ合言葉）。
+   合言葉を入れた端末では、合言葉から作った鍵が localStorage の PK_ に入っている */
+var KEY_ = '', PK_ = 'eiken-chobun-key', KBOX_ = 'CtieFchHyCyTb2nh+ReuSW8m8LmgBMrY9/RIm3Yt3o4eus5SK5mUHC9lpg/K+9y5C4cGsmNaEl2CSXoS';
+function un64(t){ var b = atob(t), u = new Uint8Array(b.length); for(var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function openKey(raw){
+  var box = un64(KBOX_);
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+    .then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM', iv:box.slice(0,12)}, k, box.slice(12)); })
+    .then(function(b){ KEY_ = new TextDecoder().decode(b); return KEY_; });
+}
 var USERS = ['Kota','Ocha','Kuma'];
 var A = window.SYNC_APP;
 if(!A) return;
@@ -33,6 +42,21 @@ function count(keys){
   }catch(e){}
   return 0;
 }
+/* 合言葉が入るまで待つ（合言葉の画面はアプリ本体が出す） */
+var keyWait = null;
+function needKey(){
+  if(KEY_) return Promise.resolve(KEY_);
+  if(!keyWait) keyWait = new Promise(function(res){
+    var tried = null;
+    (function look(){
+      var v = g(PK_);
+      if(!v || v === tried){ setTimeout(look, 400); return; }
+      tried = v;
+      Promise.resolve().then(function(){ return openKey(un64(v)); }).then(res, function(){ setTimeout(look, 400); });
+    })();
+  });
+  return keyWait;
+}
 function changedAt(){ return +(g(kChanged()) || 0); }
 
 /* ---- 圧縮して文字にする（記録の大きさを小さくする） ---- */
@@ -50,7 +74,9 @@ function unpack(t){
 }
 
 /* ---- 通信 ---- */
-function api(method, body){
+function api(method, body){ return needKey().then(function(){ return call(method, body); }); }
+function call(method, body){
+  if(body) body.k = KEY_;
   if(method === 'GET'){
     var q = '?k='+encodeURIComponent(KEY_)+'&u='+encodeURIComponent(user)+'&a='+encodeURIComponent(A.app)+'&_='+Date.now();
     return fetch(URL_ + q, {method:'GET', cache:'no-store'}).then(function(r){ return r.json(); });
@@ -135,7 +161,7 @@ function push(){
   busy = true; state = 'saving'; ui();
   var keys = snapKeys(), t = changedAt() || Date.now(), n = count(keys);
   pack({v:1, keys:keys}).then(function(d){
-    return api('POST', {k:KEY_, u:user, a:A.app, d:d, t:t, n:n});
+    return api('POST', {u:user, a:A.app, d:d, t:t, n:n});
   }).then(function(r){
     if(!r || !r.ok) throw new Error((r && r.error) || 'ng');
     s(kPushed(), String(t)); lastOk = Date.now(); state = 'ok';
@@ -189,7 +215,7 @@ function openPanel(){
   if(!enabled){ var m0 = modal('<b>クラウド保存はまだ設定されていません</b><div style="margin:6px 0;color:#555;font-size:14px">記録はこの端末にだけ保存されています。</div><button style="'+BTN+'">閉じる</button>'); m0.querySelector('button').onclick = function(){ m0.remove(); }; return; }
   if(!user){ start(); return; }
   if(state === 'conflict'){ firstSync(); return; }
-  var m = modal('<b style="font-size:17px">'+user+' さんの記録</b><div style="margin:6px 0;color:#555;font-size:14px">1問答えるごとに、自動でクラウドに保存されます。<br>最後に保存：'+fmt(lastOk)+(state === 'wait' ? '<br><b style="color:#b35c00">いまは送れていません。インターネットにつながると自動で送ります。</b>' : '')+'</div>'
+  var m = modal('<b style="font-size:17px">'+user+' さんの記録</b><div style="margin:6px 0;color:#555;font-size:14px">1問答えるごとに、自動でクラウドに保存されます。<br>最後に保存：'+fmt(lastOk)+'<br>接続：'+(KEY_ ? '新しいキー' : '合言葉を待っています')+(state === 'wait' ? '<br><b style="color:#b35c00">いまは送れていません。インターネットにつながると自動で送ります。</b>' : '')+'</div>'
     + '<button id="syNow" style="'+BTN1+'">今すぐ保存する</button><button id="syClose" style="'+BTN+'">閉じる</button>'
     + '<button id="syUser" style="'+BTN+';font-weight:400;font-size:13px;color:#a33">使う人を変える（おうちの人だけ）</button>');
   m.querySelector('#syNow').onclick = function(){ m.remove(); push(); };
