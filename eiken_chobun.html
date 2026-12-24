@@ -56,6 +56,7 @@ main{padding-block:24px 56px}
 .u b{display:block;overflow:hidden;font:500 22px/1.45 Literata,Georgia,serif}
 .u span{display:block;overflow:hidden;font-size:16px;line-height:1.5;color:#dbe4ff}
 .u.now b{text-decoration:underline;text-decoration-color:#ff9c92;text-decoration-thickness:3px;text-underline-offset:6px}
+.noja .u span{display:none}.noja .u+.u::before{grid-row:1}
 .u .h{color:transparent;user-select:none;text-decoration:none!important}
 .u b.h{background:linear-gradient(#ffffff2e,#ffffff2e) 0 78%/100% 2px no-repeat}
 #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
@@ -147,6 +148,9 @@ function relog(n){let log;try{log=JSON.parse(localStorage.getItem(LOG))||{}}catc
 let P=D[0],step=0,si=0,ci=0,run=null,full=false,ng=false,vi=0,flip=false,vall=false,speed=130,arm=false,bad=false,hist=false,list=false,lf=0,hd=today(),hm=hd.slice(0,7);
 /* 速さは wpm（1分間に進む語数）。以前の設定 180・240・320 は、実際の速さが近い数字に読みかえる */
 const WPM=[90,110,130,150,170,190];try{const v=+localStorage.getItem('eiken-chobun-wpm');speed=WPM.includes(v)?v:{180:150,240:190,320:190}[v]||130}catch(e){}
+/* 和訳を英語の下に出すか（1文ずつの画面だけ）。端末ごとに覚える */
+let ja=true;try{ja=localStorage.getItem('eiken-chobun-ja')!=='0'}catch(e){}
+const guide=()=>ja?'英語が出たら、訳が出る前に頭の中で意味を取ります。':'英語だけが出ます。頭の中で意味を取り、確かめたいときは和訳を「出す」にします。';
 const stop=()=>{clearTimeout(run);run=null};
 const rest=()=>{stop();flush()};
 function route(){flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
@@ -210,13 +214,14 @@ function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">本�
   ${a!==null?`<div class="ex"><b>${a===q.a?'正解':'不正解。正解は '+(q.a+1)}</b><p>${E(q.x)}</p><p class="en">${E(q.r)}</p></div>`:''}</section>`}).join('')+
   `<button data-a="requiz">問題を解き直す</button>`+next('次へ：訳す')}
 function trans(){
-  const top=`<h2>かたまりごとに、頭から訳す</h2><p class="mute">自動で進みます。英語が出たら、訳が出る前に頭の中で意味を取ります。追いつけない文は「つまった」を押してください。</p>
+  const top=`<h2>かたまりごとに、頭から訳す</h2><p class="mute">自動で進みます。<span id="guide">${guide()}</span>追いつけない文は「つまった」を押してください。</p>
   <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1文ずつ</button><button data-a="full" aria-pressed="${full}">全文</button></div>`;
   if(full)return top+`<div style="margin-top:16px">`+P.S.map((s,i)=>`<div class="sen"><div class="en">${senEn(s)}</div><button data-j="${i}">訳を見る</button><p hidden>${s.j.map(E).join(' <i>/</i> ')}</p></div>`).join('')+`</div>`+
     `<details><summary>自然な日本語訳を見る</summary>${P.paras.map(p=>`<p style="margin-bottom:12px">${E(p)}</p>`).join('')}</details>`+next('次へ：単語');
   return top+`<div class="row" style="margin-top:12px"><button class="go" data-a="auto" id="pp"></button><button data-a="bad" id="bad"></button><button data-a="back">1つ戻る</button><button data-a="fwd">1つ進む</button></div>
   <p class="mute" style="margin-top:10px">速さ（wpm＝1分間に進む語数）</p><div id="wpm">${WPM.map(v=>`<button data-v="${v}" aria-pressed="${speed===v}">${v}wpm</button>`).join('')}</div>
-  <div id="board"><div class="row" style="justify-content:space-between"><span id="pa"></span><span id="no"></span></div><div id="flow"></div></div>
+  <div class="row" style="margin-top:12px"><span class="mute">和訳</span><button data-ja="1" aria-pressed="${ja}">出す</button><button data-ja="0" aria-pressed="${!ja}">出さない</button></div>
+  <div id="board"><div class="row" style="justify-content:space-between"><span id="pa"></span><span id="no"></span></div><div id="flow" class="${ja?'':'noja'}"></div></div>
   <details id="str"><summary>文の構造を見る</summary><div class="st"></div></details>
   <div id="chips" aria-label="文を選ぶ"></div>
   <p class="mute" style="margin-top:8px">赤枠は「つまった」文、色付きは「つまった」を押さずに読み終えた文です。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：単語')}
@@ -283,6 +288,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');
   else if(d.mo){const [y,m]=hm.split('-').map(Number);hm=ymd(new Date(y,m-1+ +d.mo,1)).slice(0,7);draw()}
   else if(d.hk){dput(d.hk,dget(hd,d.hk)?null:1,hd);relog(parseInt(d.hk));draw()}
   else if(d.i)start(+d.i);
+  else if(d.ja){ja=d.ja==='1';try{localStorage.setItem('eiken-chobun-ja',d.ja)}catch(e){}$('flow').classList.toggle('noja',!ja);$('guide').textContent=guide();main.querySelectorAll('[data-ja]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.ja==='1')===ja))}
   else if(d.v){speed=+d.v;try{localStorage.setItem('eiken-chobun-wpm',speed)}catch(e){}main.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===speed));if(run)play()}
   else if(d.j){const p=b.nextElementSibling;p.hidden=!p.hidden;b.textContent=p.hidden?'訳を見る':'訳を隠す'}
   else if(d.w){put('v'+vi,+d.w);if(d.w==='0')dput(P.n+'w'+vi,0);vi=firstCard(vi+1);flip=false;draw()}
