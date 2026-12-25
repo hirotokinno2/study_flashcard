@@ -58,8 +58,8 @@ main{padding-block:24px 56px}
 .u span{display:block;overflow:hidden;font-size:16px;line-height:1.5;color:#dbe4ff}
 .u.now b{text-decoration:underline;text-decoration-color:#ff9c92;text-decoration-thickness:3px;text-underline-offset:6px}
 .noja .u span{display:none}.noja .u+.u::before{grid-row:1}
-.u .h{color:transparent;user-select:none;text-decoration:none!important}
-.u b.h{background:linear-gradient(#ffffff2e,#ffffff2e) 0 78%/100% 2px no-repeat}
+.u:not(.now){visibility:hidden}.u+.u::before{visibility:hidden}
+.u.now span{animation:ja 1ms linear var(--d,0ms) backwards!important}@keyframes ja{from{opacity:0}}
 #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
 #chips button{min-width:44px;padding:4px}
 #chips .ok{background:var(--soft);border-color:var(--link)}#chips .ng{border-color:var(--red);color:var(--red);border-width:2.5px}
@@ -264,8 +264,8 @@ function paint(all){const S=P.S[si];if(!$('flow'))return;
     $('flow').innerHTML=S.e.map((e,i)=>`<div class="u"><b>${E(e)}</b><span>${E(S.j[i])}</span></div>`).join('');
     $('chips').innerHTML=P.S.map((s,i)=>{const r=get('s'+i);return `<button data-i="${i}" class="${r===1?'ok':r===0?'ng':''}" aria-pressed="${i===si}" aria-label="${i+1}文目${r===1?' 読み終えた':r===0?' つまった':''}">${i+1}</button>`}).join('');
     const n=stuck().length;if($('tr'))$('tr').textContent=trouble();$('ngb').innerHTML=n||ng?`<button data-a="ng" aria-pressed="${ng}" style="margin-top:8px">つまった文だけ練習（${n}）</button>`:''}
-  [...$('flow').children].forEach((u,i)=>{u.classList.toggle('now',i===ci);const [b,t]=u.children;
-    b.classList.toggle('h',i>ci);b.ariaHidden=i>ci;t.classList.toggle('h',i>=ci);t.ariaHidden=i>=ci});
+  /* 今のかたまりだけを見せる。訳は、そのかたまりの時間の半ばで英語の下に出す */
+  const c=Math.min(ci,S.e.length-1);[...$('flow').children].forEach((u,i)=>{if(i===c&&!u.classList.contains('now'))u.style.setProperty('--d',Math.round(wait()/2)+'ms');u.classList.toggle('now',i===c)});
   $('pp').textContent=run?'一時停止':'自動で進める';
   $('bad').textContent=bad?'つまった（記録済み）':'つまった';$('bad').setAttribute('aria-pressed',bad)}
 function words(){const left=P.V.filter((v,i)=>get('v'+i)!==1).length,v=P.V[vi];
@@ -293,7 +293,7 @@ function fwd(){if(ci<P.S[si].e.length){ci++;paint();return true}
 function show(i){si=i;ci=0;bad=false;put('cur',i);paint(1)}
 function start(i){show(i);play()}
 const toggle=()=>{if(run){rest();paint()}else if(ci>=P.S[si].e.length&&si===P.S.length-1&&!ng)start(0);else play()};
-const A={fwd(){stop();fwd();paint()},back(){stop();ci=Math.max(0,ci-1);paint()},bad(){bad=!bad;put('s'+si,bad?0:null);dput(P.n+'s'+si,bad?0:null);paint(1)},
+const A={fwd(){stop();if(ci===P.S[si].e.length-1)ci++;fwd();paint()},back(){stop();ci=Math.max(0,Math.min(ci,P.S[si].e.length-1)-1);paint()},bad(){bad=!bad;put('s'+si,bad?0:null);dput(P.n+'s'+si,bad?0:null);paint(1)},
   auto:toggle,
   one(){full=false;draw();play()},full(){stop();full=true;draw()},
   ng(){ng=!ng;if(ng)start(stuck()[0]);else paint(1)},
