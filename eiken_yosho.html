@@ -271,8 +271,19 @@ function stats(){
   const pct=(c,n)=>n?Math.round(c/n*100)+'%':'—';
   $('tot').innerHTML=`<div><span class="tl">累計</span>回答<b>${tn}</b>正答<b>${tc}</b><span class="pc">${pct(tc,tn)}</span></div><div><span class="tl">このグループ</span>回答<b>${gn}</b>正答<b>${gc}</b><span class="pc">${pct(gc,gn)}</span></div>`;
 }
+/* 読み上げの声：Samantha（アメリカ英語）を使う。端末になければ Moira、Karen、Tessa の順。4つともなければ、ほかの英語の声から質の高いものを選ぶ。
+   自分で選んだ声は端末ごとに覚える（全アプリ共通） */
+const VK='study-voice2',VOK=[/samantha/i,/moira/i,/karen/i,/tessa/i,/trinoids|トリノイド/i],VNG=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|whisper|wobble|zarvox|fred|junior|kathy|ralph|deranged|hysterical|princess|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|eloquence|espeak/i;
+const vno=v=>{const i=VOK.findIndex(r=>r.test(v.name+' '+v.voiceURI));return i<0?9:i};
+const vsc=v=>{const n=v.name+' '+v.voiceURI;return(/premium|プレミアム/i.test(n)?60:/enhanced|拡張/i.test(n)?50:/samantha|natural|neural|google|microsoft/i.test(n)?30:0)+(/^en[-_]US/i.test(v.lang)?10:0)};
+const vall_=()=>{try{const L=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)),A=L.filter(v=>vno(v)<4);
+  return A.length?L.filter(v=>vno(v)<9).sort((a,b)=>vno(a)-vno(b)||vsc(b)-vsc(a)):L.filter(v=>!VNG.test(v.name+' '+v.voiceURI)&&vno(v)===9).sort((a,b)=>vsc(b)-vsc(a))}catch(e){return []}};
+const vsaved=()=>{try{return localStorage.getItem(VK)||''}catch(e){return ''}};
+const vpick=()=>{const L=vall_(),s=vsaved();return L.find(v=>v.voiceURI===s)||L[0]||null};
+const voiced=(t,r)=>{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang=v?v.lang.replace('_','-'):'en-US';if(v)u.voice=v;u.rate=r;u.volume=.8;return u};
+try{speechSynthesis.getVoices()}catch(e){}
 function speak(t){
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace(/[〜~]/g,'').replace(/\[.*?\]|\(.*?\)/g,'')); u.lang='en-US'; u.rate=.9; speechSynthesis.speak(u);}catch(e){}
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace(/[〜~]/g,'').replace(/\[.*?\]|\(.*?\)/g,'')); const v=vpick(); u.lang=v?v.lang.replace('_','-'):'en-US'; if(v) u.voice=v; u.volume=.8; u.rate=.9; speechSynthesis.speak(u);}catch(e){}
 }
 function etyFor(word){
   const h=ETY[word]; if(h) return {parts:h[0], note:h[1], auto:false};

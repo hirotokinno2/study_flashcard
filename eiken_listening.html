@@ -166,15 +166,18 @@ function route(){hush();flush();hist=location.hash==='#history';list=location.ha
 const recent=()=>{let b=D[0],t=0;for(const p of D)for(const v of Object.values(kv['p'+p.n]||{}))if(v[1]>t){t=v[1];b=p}return b};
 /* 画面の移動では「戻る」の履歴を増やさない（1回戻ればトップに戻れるように） */
 /* 音声：端末に入っている英語の声で読む。文ごとに分けて順に読む。y=読む所 f=速さ。同じボタンをもう一度押すと止まる */
-/* 読み上げの声：ふざけた声・古い合成の声は除き、高品質の声を優先する。選んだ声は端末ごとに覚える（全アプリ共通） */
-const VK='study-voice',VNG=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|deranged|hysterical|princess|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|eloquence|espeak/i;
-const vall_=()=>{try{return speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)&&!VNG.test(v.name+' '+v.voiceURI))}catch(e){return []}};
-const vsc=v=>{const n=v.name+' '+v.voiceURI;return(/premium|プレミアム/i.test(n)?60:/enhanced|拡張/i.test(n)?50:/natural|neural/i.test(n)?45:/^(ava|zoe|evan|nathan|joelle|noelle|allison|susan|tom)\b/i.test(v.name)?30:/samantha/i.test(n)?25:/google|microsoft/i.test(n)?20:0)+(/^en[-_]US/i.test(v.lang)?10:/^en[-_]GB/i.test(v.lang)?5:0)};
+/* 読み上げの声：Samantha（アメリカ英語）を使う。端末になければ Moira、Karen、Tessa の順。4つともなければ、ほかの英語の声から質の高いものを選ぶ。
+   自分で選んだ声は端末ごとに覚える（全アプリ共通） */
+const VK='study-voice2',VOK=[/samantha/i,/moira/i,/karen/i,/tessa/i,/trinoids|トリノイド/i],VNG=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|whisper|wobble|zarvox|fred|junior|kathy|ralph|deranged|hysterical|princess|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|eloquence|espeak/i;
+const vno=v=>{const i=VOK.findIndex(r=>r.test(v.name+' '+v.voiceURI));return i<0?9:i};
+const vsc=v=>{const n=v.name+' '+v.voiceURI;return(/premium|プレミアム/i.test(n)?60:/enhanced|拡張/i.test(n)?50:/samantha|natural|neural|google|microsoft/i.test(n)?30:0)+(/^en[-_]US/i.test(v.lang)?10:0)};
+const vall_=()=>{try{const L=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)),A=L.filter(v=>vno(v)<4);
+  return A.length?L.filter(v=>vno(v)<9).sort((a,b)=>vno(a)-vno(b)||vsc(b)-vsc(a)):L.filter(v=>!VNG.test(v.name+' '+v.voiceURI)&&vno(v)===9).sort((a,b)=>vsc(b)-vsc(a))}catch(e){return []}};
 const vsaved=()=>{try{return localStorage.getItem(VK)||''}catch(e){return ''}};
-const vpick=()=>{const L=vall_(),s=vsaved();return L.find(v=>v.voiceURI===s)||L.sort((a,b)=>vsc(b)-vsc(a))[0]||null};
+const vpick=()=>{const L=vall_(),s=vsaved();return L.find(v=>v.voiceURI===s)||L[0]||null};
 const voiced=(t,r)=>{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang=v?v.lang.replace('_','-'):'en-US';if(v)u.voice=v;u.rate=r;u.volume=.8;return u};
 const vsel=()=>`<div class="vo"><label for="vs">読み上げの声</label><select id="vs">${vopt()}</select><button data-vt="1">声を試す</button></div>`;
-const vopt=()=>{const s=vsaved();return `<option value="">おまかせ</option>`+vall_().sort((a,b)=>vsc(b)-vsc(a)).map(v=>`<option value="${E(v.voiceURI)}" ${v.voiceURI===s?'selected':''}>${E(v.name)}（${E(v.lang.slice(3))}）</option>`).join('')};
+const vopt=()=>{return vall_().map(v=>`<option value="${E(v.voiceURI)}" ${v===vpick()?'selected':''}>${E(v.name)}（${E(v.lang.slice(3))}）</option>`).join('')};
 try{speechSynthesis.addEventListener?.('voiceschanged',()=>{const e=document.getElementById('vs');if(e&&document.activeElement!==e)e.innerHTML=vopt()});speechSynthesis.getVoices()}catch(e){}
 const vtest=()=>{try{const w=speechSynthesis.speaking||speechSynthesis.pending,f=()=>speechSynthesis.speak(voiced('Hello. This is the voice you will hear.',1));if(w){speechSynthesis.cancel();setTimeout(f,80)}else f()}catch(e){}};
 document.addEventListener('change',e=>{if(e.target.id==='vs'){try{localStorage.setItem(VK,e.target.value)}catch(x){}vtest()}});
