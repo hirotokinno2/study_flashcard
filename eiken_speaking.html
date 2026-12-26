@@ -48,7 +48,8 @@ button[aria-pressed=true],.go{background:var(--act);border-color:var(--act);colo
 const PK='eiken-chobun-key',SALT="xsIF0KL7snSv++HIirHJWA==",ITER=600000,el=i=>document.getElementById(i);
 const un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const BOX=un(el('DATA').textContent.trim());
-async function open_(k){const key=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']);
+let CK;
+async function open_(k){const key=CK=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']);
   const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:BOX.slice(0,12)},key,BOX.slice(12));
   return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}
 async function derive(p){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
@@ -62,6 +63,8 @@ async function load(){let k=null;try{k=localStorage.getItem(PK)}catch(e){}
     catch(x){el('pwmsg').textContent='合言葉が違います。つづりを確かめてください。';el('pwgo').disabled=false}}})}
 const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const CAT=[['q3','社会の話題'],['q4','学校・生活'],['sy','構文'],['vo','語彙'],['st','3コマ'],['il','イラスト']],MODE=['英→日','日→英','穴埋め','通し'],LK='eiken-speaking-kid-v1',LOG='eiken-speaking-log-v1',AT='eiken-speaking-at';
+/* 音声の場所。題ごとに暗号化してある（問題データと同じ鍵）。AI=[ファイル,位置,長さ]（G の順） */
+const AI=[["a",0,164979],["a",164979,211425],["a",376404,164507],["a",540911,179627],["a",720538,180587],["a",901125,181427],["a",1082552,169547],["a",1252099,176027],["a",1428126,163066],["a",1591192,178187],["a",1769379,157906],["a",1927285,175187],["a",2102472,161151],["a",2263623,184075],["a",2447698,166315],["a",2614013,179995],["a",2794008,164373],["a",2958381,181795],["a",3140176,158635],["a",3298811,196796],["a",3495607,177115],["a",3672722,170755],["a",3843477,174834],["a",4018311,169555],["a",4187866,158274],["a",4346140,184195],["a",4530335,157674],["a",4688009,181675],["a",4869684,163555],["a",5033239,173035],["a",5206274,161514],["a",5367788,169195],["a",5536983,149874],["a",5686857,168594],["b",0,148314],["b",148314,175435],["b",323749,147954],["b",471703,183955],["b",655658,167875],["b",823533,170275],["b",993808,148293],["b",1142101,176155],["b",1318256,149274],["b",1467530,173155],["b",1640685,164754],["b",1805439,166795],["b",1972234,146514],["b",2118748,182035],["b",2300783,143394],["b",2444177,160194],["b",2604371,153114],["b",2757485,185875],["b",2943360,154434],["b",3097794,166315],["b",3264109,156354],["b",3420463,169915],["b",3590378,164514],["b",3754892,174955],["b",3929847,162234],["b",4092081,189595],["b",4281676,82313],["b",4363989,68993],["b",4432982,78953],["b",4511935,86273],["b",4598208,64073],["b",4662281,76553],["b",4738834,73793],["b",4812627,81953],["c",0,58793],["c",58793,62993],["c",121786,74993],["c",196779,43532],["c",240311,45932],["c",286243,43772],["c",330015,52892],["c",382907,45092],["c",427999,54812],["c",482811,48932],["c",531743,50132],["c",581875,43772],["c",625647,55772],["c",681419,42332],["c",723751,53612],["c",777363,54212],["c",831575,54452],["c",886027,41852],["c",927879,51332],["c",979211,45932],["c",1025143,56012],["c",1081155,47612],["c",1128767,62732],["c",1191499,73553],["c",1265052,77153],["c",1342205,62752],["c",1404957,68033],["c",1472990,74633],["c",1547623,79553],["c",1627176,74873],["c",1702049,89393],["c",1791442,65873],["c",1857315,117473]];
 let S,G,cat='q3',g=null,d=0,m=0,q=[],i=0,open=false,fill=0,bad=new Set(),rev=false,st={},cn={},I={};
 /* st: {文のkey: [英→日,日→英,穴埋め,更新時刻]}（1=理解した 0=まだ null=未）。通しは key 'g'+題 */
 const get=(k,x)=>st[k]?.[x]??null,ls=(f)=>{try{return f()}catch(e){return null}};
@@ -82,8 +85,8 @@ const pend=()=>G.filter(a=>a.c===cat).flatMap(a=>ids(a)).filter((x,y,z)=>z.index
 const head=()=>{let n=0;for(const s of S)for(let y=0;y<3;y++)n+=get(s.k,y)===1;$('tot').textContent=`${S.length}文　理解した ${n} / ${S.length*3}`;{const t=today()+'|',l=logs();$('sv').textContent='今日 '+Object.keys(l).filter(k=>k.startsWith(t)&&l[k].s==='0').length+'個 達成'}
   $('cats').innerHTML=CAT.map(c=>`<button data-c="${c[0]}" aria-pressed="${c[0]===cat}">${c[1]}</button>`).join('')};
 function start(){i=0;fill=0;open=false;bad.clear();if(!rev&&m<3)q=g.d[d][2].map(x=>[x,m])}
-function draw(){head();$('cats').hidden=!!(g||rev);$('main').innerHTML=g||rev?(m===3&&!rev?whole():i>=q.length?done():card()):list();ls(()=>localStorage.setItem(AT,JSON.stringify([cat,g&&g.n,d,m])))}
-function list(){const p=pend().length;return `<p class="sub">題を選び、英→日、日→英、穴埋め、通しの順に進めます。最後は、何も見ずに声に出して言います。</p>${'speechSynthesis' in window?vsel():''}${p?`<button data-a="rev" class="go" style="margin-top:12px">「まだ」の ${p} 問だけ練習</button>`:''}<div id="list">${G.filter(a=>a.c===cat).map(a=>{const n=cnt(a),t=ids(a).length*3;return `<button data-g="${a.n}"><b>${a.n}</b><span>${E(a.t)}</span><small>${n}/${t}<i style="--p:${n/t*100}%"></i></small></button>`}).join('')}</div>`}
+function draw(){head();$('cats').hidden=!!(g||rev);warm();$('main').innerHTML=g||rev?(m===3&&!rev?whole():i>=q.length?done():card()):list();ls(()=>localStorage.setItem(AT,JSON.stringify([cat,g&&g.n,d,m])))}
+function list(){const p=pend().length;return `<p class="sub">題を選び、英→日、日→英、穴埋め、通しの順に進めます。最後は、何も見ずに声に出して言います。</p>${p?`<button data-a="rev" class="go" style="margin-top:12px">「まだ」の ${p} 問だけ練習</button>`:''}<div id="list">${G.filter(a=>a.c===cat).map(a=>{const n=cnt(a),t=ids(a).length*3;return `<button data-g="${a.n}"><b>${a.n}</b><span>${E(a.t)}</span><small>${n}/${t}<i style="--p:${n/t*100}%"></i></small></button>`}).join('')}</div>`}
 const say=()=>`<button data-a="say">聞く</button><button data-a="slow">ゆっくり</button>`;
 function top_(){if(rev)return `<div class="top"><button data-a="list">一覧へ</button></div><h2>「まだ」の復習</h2>`;const L=G.filter(a=>a.c===cat),x=L.indexOf(g);
   return `<div class="top"><button data-a="list">一覧へ</button><div class="row"><button data-a="pg" ${x?'':'disabled'}>前の題</button><button data-a="ng" ${x<L.length-1?'':'disabled'}>次の題</button></div></div><h2>${E(g.t)}</h2>${g.c[0]==='q'&&d?`<p class="en sub" style="font-size:16px;margin-top:4px">${E(S[g.d[0][2][0]].e)}</p>`:''}
@@ -109,7 +112,7 @@ function whole(){const L=g.d[d][2].map(x=>S[x]),z=stance(),v=get(gid(g,d),0),L2=
   return top_()+`<div class="all"><div class="card"><div class="meta"><span>${g.d[d][0]}</span><span>${L.length+(z?1:0)}文を続けて</span></div><div>${z?`<p class="${open?'en':'ja'}">${open?z:g.d[d][1]===1?'はい、そう思います。':'いいえ、そう思いません。'}</p>`:''}${L.map(s=>`<p class="${open?'en':'ja'}" ${open?'lang="en"':''}>${E(open?s.e:s.j)}</p>`).join('')}</div><p class="hint">${open?'英文を隠して、もう一度言ってみます。':'日本語を見て、全部を続けて英語で言います。慣れたら日本語も見ずに言います。'}</p></div></div>
   <div class="judge"><button data-j="0" aria-pressed="${v===0}">まだ</button><button data-j="1" aria-pressed="${v===1}">理解した</button></div><div class="row nav"><button data-a="flip">${open?'日本語に戻す':'英文を見る'}</button><div class="row">${open?say():''}</div></div>
   <div class="row" style="margin-top:18px">${d<g.d.length-1?`<button class="go" data-d="${d+1}">次へ：${g.d[d+1][0]}</button>`:L2.indexOf(g)<L2.length-1?'<button class="go" data-a="ng">次の題へ</button>':''}</div>`}
-/* 読み上げの声：Samantha（アメリカ英語）を使う。端末になければ Moira、Karen、Tessa の順。4つともなければ、ほかの英語の声から質の高いものを選ぶ。
+/* 予備の声（音声ファイルを読み込めないときだけ使う）：Samantha（アメリカ英語）を使う。端末になければ Moira、Karen、Tessa の順。4つともなければ、ほかの英語の声から質の高いものを選ぶ。
    自分で選んだ声は端末ごとに覚える（全アプリ共通） */
 const VK='study-voice2',VOK=[/samantha/i,/moira/i,/karen/i,/tessa/i,/trinoids|トリノイド/i],VNG=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|whisper|wobble|zarvox|fred|junior|kathy|ralph|deranged|hysterical|princess|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|eloquence|espeak/i;
 const vno=v=>{const i=VOK.findIndex(r=>r.test(v.name+' '+v.voiceURI));return i<0?9:i};
@@ -125,10 +128,33 @@ try{speechSynthesis.addEventListener?.('voiceschanged',()=>{const e=document.get
 const vtest=()=>{try{const w=speechSynthesis.speaking||speechSynthesis.pending,f=()=>speechSynthesis.speak(voiced('Hello. This is the voice you will hear.',1));if(w){speechSynthesis.cancel();setTimeout(f,80)}else f()}catch(e){}};
 document.addEventListener('change',e=>{if(e.target.id==='vs'){try{localStorage.setItem(VK,e.target.value)}catch(x){}vtest()}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-vt]')){e.stopImmediatePropagation();vtest()}},true);
-function talk(r){const t=m===3&&!rev?[stance(),...g.d[d][2].map(x=>S[x].e)].join(' ').trim():S[q[i][0]].e;
-  const own=()=>{if(!('speechSynthesis' in window))return;const w=speechSynthesis.speaking||speechSynthesis.pending,f=()=>speechSynthesis.speak(voiced(t,r));if(w){speechSynthesis.cancel();setTimeout(f,80)}else f()};
-  own()}
-const hush=()=>{try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}};
+/* 音声：あらかじめ作った自然な声。開いた題の分だけ読み込む。同じボタンをもう一度押すと止まる。読み込めないときだけ端末の声で読む */
+const CUT=.28,AB=new Map(),AE=new Audio(),SY=window.speechSynthesis,HUSH='data:audio/wav;base64,'+btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0'+'\x80'.repeat(800));AE.preservesPitch=AE.webkitPreservesPitch=true;
+let au=null,uq=[];
+/* 題の番号 n（G の順）→ {文の名前:音声のURL}。直前の4題分だけ残す */
+async function fetchClips(n){const [f,o,l]=AI[n],r=await fetch(`eiken_speaking_${f}.bin`,{headers:{Range:`bytes=${o}-${o+l-1}`},cache:'no-store'});if(!r.ok)throw 0;
+  let b=await r.arrayBuffer();if(r.status===200)b=b.slice(o,o+l);
+  const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK,b.slice(12)),h=new DataView(z).getUint32(0,true);return [z,4+h,JSON.parse(new TextDecoder().decode(new Uint8Array(z,4,h)))]}
+function clips(n){let c=AB.get(n);if(c)return c.p;c={m:null};
+  c.p=(async()=>{const [z,o,ix]=await fetchClips(n),u={};for(const k in ix)u[k]=URL.createObjectURL(new Blob([new Uint8Array(z,o+ix[k][0],ix[k][1])],{type:'audio/mpeg'}));return c.m=u})();
+  c.p.catch(()=>{if(AB.get(n)===c)AB.delete(n)});AB.set(n,c);
+  for(const [k,v] of AB)if(AB.size>4&&k!==n){AB.delete(k);if(v.m)Object.values(v.m).forEach(x=>URL.revokeObjectURL(x))}
+  return c.p}
+const home=()=>g&&!rev?G.indexOf(g):G.findIndex(a=>ids(a).includes(q[i][0]));
+const warm=()=>{if((g||rev)&&(m===3&&!rev||i<q.length))clips(home()).catch(()=>{})};
+function lamp(){for(const [a,r,t] of [['say',1,'聞く'],['slow',.8,'ゆっくり']])document.querySelectorAll(`[data-a=${a}]`).forEach(b=>{const on=au?.r===r;b.setAttribute('aria-pressed',on);b.textContent=on?(au.w?'読み込み中':au.sp?'止める（端末の声）':'止める'):t})}
+function hush(){if(!au)return;const sp=au.sp;au=null;uq=[];AE.onended=AE.onerror=null;AE.pause();if(sp)ls(()=>SY?.cancel());lamp()}
+function talk(r){const same=au?.r===r;hush();if(same)return;
+  const w=m===3&&!rev,z=w?stance():'',X=w?g.d[d][2]:[q[i][0]],K=[...(z?[g.d[d][1]===1?'y':'n']:[]),...X.map(x=>'s'+x)],L=[...(z?[z]:[]),...X.map(x=>S[x].e)],n=home(),me=au={r},on=()=>au===me,end=()=>{if(on())hush()};
+  const spare=()=>{if(!on())return;AE.onended=AE.onerror=null;me.w=false;me.sp=true;lamp();
+    if(!SY){end();return}
+    uq=L.map((t,x)=>{const u=voiced(t,r);u.onerror=end;if(x===L.length-1)u.onend=end;return u});uq.forEach(u=>SY.speak(u))};
+  const go_=(c,x)=>{if(!on())return;me.w=false;lamp();const nx=()=>x+1<K.length?go_(c,x+1):end(),up=()=>{if(AE.ended)nx()};AE.onended=up;AE.onerror=spare;AE.src=c[K[x]];AE.defaultPlaybackRate=AE.playbackRate=r;AE.play().catch(e=>{if(on()&&e.name!=='AbortError')spare()});
+    /* 文の終わりの無音を CUT 秒だけ早く切り上げて次の文へ移る */
+    if(x+1<K.length){const t=setInterval(()=>{if(!on()||AE.onended!==up)clearInterval(t);else if(AE.currentTime>.2&&AE.duration-AE.currentTime<CUT){clearInterval(t);nx()}},20)}};
+  const c=AB.get(n)?.m;if(c){go_(c,0);return}
+  /* 読み込みを待つ間に、押した操作のうちに無音を鳴らしておく（iPhoneで、あとから音を出せるように） */
+  me.w=true;lamp();AE.src=HUSH;AE.play().catch(()=>{});clips(n).then(c=>go_(c,0),spare)}
 const to=n=>{i=n;fill=0;open=false;bad.clear()};
 const A={list(){g=null;rev=false},rev(){rev=true;q=pend();start()},flip(){open=!open},fill(){fill=S[q[i][0]].b.length},prev(){to(i-1)},next(){to(i+1)},redo(){start()},
   again(){const n=q.filter(([a,b])=>get(S[a].k,b)===0);i=0;fill=0;open=false;bad.clear();q=n},pg(){step(-1)},ng(){step(1)},say(){talk(1);return 1},slow(){talk(.8);return 1}};
