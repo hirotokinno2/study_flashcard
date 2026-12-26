@@ -106,7 +106,8 @@ textarea:focus-visible{outline:3px solid var(--red);outline-offset:1px}
 const PK='eiken-chobun-key',SALT="xsIF0KL7snSv++HIirHJWA==",ITER=600000,el=i=>document.getElementById(i);
 const un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const BOX=un(el('DATA').textContent.trim());
-async function open_(k){const key=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']);
+let CK;
+async function open_(k){const key=CK=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']);
   const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:BOX.slice(0,12)},key,BOX.slice(12));
   return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}
 async function derive(p){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
@@ -163,8 +164,7 @@ function route(){hush();flush();hist=location.hash==='#history';list=location.ha
 /* 最後に練習した題 */
 const recent=()=>{let b=D[0],t=0;for(const p of D)for(const v of Object.values(kv['p'+p.n]||{}))if(v[1]>t){t=v[1];b=p}return b};
 /* 画面の移動では「戻る」の履歴を増やさない（1回戻ればトップに戻れるように） */
-/* 音声：端末に入っている英語の声で読む。文ごとに分けて順に読む。y=読む所 f=速さ。同じボタンをもう一度押すと止まる */
-/* 読み上げの声：Samantha（アメリカ英語）を使う。端末になければ Moira、Karen、Tessa の順。4つともなければ、ほかの英語の声から質の高いものを選ぶ。
+/* 予備の声（音声ファイルを読み込めないときだけ使う）：Samantha（アメリカ英語）を使う。端末になければ Moira、Karen、Tessa の順。4つともなければ、ほかの英語の声から質の高いものを選ぶ。
    自分で選んだ声は端末ごとに覚える（全アプリ共通） */
 const VK='study-voice2',VOK=[/samantha/i,/moira/i,/karen/i,/tessa/i,/trinoids|トリノイド/i],VNG=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|whisper|wobble|zarvox|fred|junior|kathy|ralph|deranged|hysterical|princess|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|eloquence|espeak/i;
 const vno=v=>{const i=VOK.findIndex(r=>r.test(v.name+' '+v.voiceURI));return i<0?9:i};
@@ -181,17 +181,34 @@ const vtest=()=>{try{const w=speechSynthesis.speaking||speechSynthesis.pending,f
 document.addEventListener('change',e=>{if(e.target.id==='vs'){try{localStorage.setItem(VK,e.target.value)}catch(x){}vtest()}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-vt]')){e.stopImmediatePropagation();vtest()}},true);
 const SY=window.speechSynthesis,AF=[[1,'聞く'],[.8,'ゆっくり']];let au=null,uq=[];
-const aud=(y,h='')=>SY?AF.map(([f,t])=>`<button class="au" data-y="${y}" data-f="${f}" data-h="${h}">${h+t}</button>`).join(''):'';
+const aud=(y,h='')=>AF.map(([f,t])=>`<button class="au" data-y="${y}" data-f="${f}" data-h="${h}">${h+t}</button>`).join('');
 const exam=v=>P.S.find(s=>s.e.join(' ').toLowerCase().includes(v[0].toLowerCase()))?.e;
 const sp=e=>e.join(' ').replace(/^[AB]: ?/,'');
 function lines(y){const i=+y.slice(1),k=y[0];return k==='s'?[sp(P.S[y==='s'?si:i].e)]:k==='a'?P.S.map(s=>sp(s.e)):k==='w'?[P.V[vi][0]]:k==='x'?[sp(exam(P.V[vi]))]:[P.Q[i].q]}
-function lamp(){document.querySelectorAll('.au').forEach(b=>{const on=!!au&&au.y===b.dataset.y&&au.f===b.dataset.f;b.setAttribute('aria-pressed',on);b.textContent=on?'止める':b.dataset.h+AF.find(a=>a[0]==b.dataset.f)[1]})}
-function hush(){if(!au)return;au=null;uq=[];SY.cancel();lamp()}
-function say(y,f){const same=au&&au.y===y&&au.f===f,was=!!au||SY.speaking||SY.pending;hush();if(same)return;if(run){rest();paint()}
-  const me=au={y,f},L=lines(y);lamp();
-  const go_=()=>{if(au!==me)return;uq=L.map((t,i)=>{const u=voiced(t,+f);
-    const end=()=>{if(au===me){au=null;uq=[];lamp()}};u.onerror=end;if(i===L.length-1)u.onend=end;return u});uq.forEach(u=>SY.speak(u))};
-  if(was){SY.cancel();setTimeout(go_,80)}else go_()}
+/* 音声：あらかじめ作った自然な声（eiken_chobun_ichi_a.bin〜j.bin、8題ごとに1つ）。題ごとに英文データと同じ鍵で暗号化してあり、
+   開いた題の分だけ読み込む。AI={題:[ファイル,位置,長さ]}。y=読む所 f=速さ。同じボタンをもう一度押すと止まる */
+const AI={"1":["a",0,660797],"2":["a",660797,708038],"3":["a",1368835,698277],"4":["a",2067112,694498],"5":["a",2761610,714920],"6":["a",3476530,699860],"7":["a",4176390,679158],"8":["a",4855548,740958],"9":["b",0,703777],"10":["b",703777,733878],"11":["b",1437655,721518],"12":["b",2159173,740937],"13":["b",2900110,724041],"14":["b",3624151,789660],"15":["b",4413811,690080],"16":["b",5103891,794778],"17":["c",0,719678],"18":["c",719678,771038],"19":["c",1490716,710076],"20":["c",2200792,785778],"21":["c",2986570,654017],"22":["c",3640587,772578],"23":["c",4413165,687518],"24":["c",5100683,779279],"25":["d",0,666875],"26":["d",666875,783118],"27":["d",1449993,721319],"28":["d",2171312,742277],"29":["d",2913589,766757],"30":["d",3680346,775539],"31":["d",4455885,701300],"32":["d",5157185,777477],"33":["e",0,739218],"34":["e",739218,792941],"35":["e",1532159,683359],"36":["e",2215518,751598],"37":["e",2967116,762960],"38":["e",3730076,746798],"39":["e",4476874,683657],"40":["e",5160531,796138],"41":["f",0,701640],"42":["f",701640,772878],"43":["f",1474518,712117],"44":["f",2186635,738381],"45":["f",2925016,795662],"46":["f",3720678,790761],"47":["f",4511439,763481],"48":["f",5274920,739956],"49":["g",0,676137],"50":["g",676137,674317],"51":["g",1350454,648738],"52":["g",1999192,703999],"53":["g",2703191,711918],"54":["g",3415109,711579],"55":["g",4126688,721379],"56":["g",4848067,814159],"57":["h",0,716178],"58":["h",716178,789581],"59":["h",1505759,723399],"60":["h",2229158,718740],"61":["h",2947898,666558],"62":["h",3614456,680079],"63":["h",4294535,768140],"64":["h",5062675,755515],"65":["i",0,682196],"66":["i",682196,668516],"67":["i",1350712,691717],"68":["i",2042429,741977],"69":["i",2784406,701437],"70":["i",3485843,747417],"71":["i",4233260,690477],"72":["i",4923737,693496],"73":["j",0,673237],"74":["j",673237,633357],"75":["j",1306594,710701],"76":["j",2017295,748519],"77":["j",2765814,645716],"78":["j",3411530,834539],"79":["j",4246069,679698]};
+const CUT=.28,AB=new Map(),AE=new Audio(),HUSH='data:audio/wav;base64,'+btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0'+'\x80'.repeat(800));AE.preservesPitch=AE.webkitPreservesPitch=true;
+function clips(n){let c=AB.get(n);if(c)return c.p;c={m:null};
+  c.p=(async()=>{const [f,o,l]=AI[n],r=await fetch(`eiken_chobun_ichi_${f}.bin`,{headers:{Range:`bytes=${o}-${o+l-1}`},cache:'no-store'});if(!r.ok)throw 0;
+    let b=await r.arrayBuffer();if(r.status===200)b=b.slice(o,o+l);
+    const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK,b.slice(12)),h=new DataView(z).getUint32(0,true),ix=JSON.parse(new TextDecoder().decode(new Uint8Array(z,4,h))),m={};
+    for(const k in ix)m[k]=URL.createObjectURL(new Blob([new Uint8Array(z,4+h+ix[k][0],ix[k][1])],{type:'audio/mpeg'}));return c.m=m})();
+  c.p.catch(()=>{if(AB.get(n)===c)AB.delete(n)});AB.set(n,c);
+  for(const [k,v] of AB)if(AB.size>4&&k!==n){AB.delete(k);if(v.m)Object.values(v.m).forEach(u=>URL.revokeObjectURL(u))}
+  return c.p}
+function keys(y){const i=y.slice(1),k=y[0];if(y==='s')return ['s'+si];if(k==='a')return P.S.map((s,i)=>'s'+i);if(k==='w')return ['v'+vi];if(k!=='x')return [k+i];return ['s'+P.S.findIndex(s=>s.e===exam(P.V[vi]))]}
+function lamp(){document.querySelectorAll('.au').forEach(b=>{const on=!!au&&au.y===b.dataset.y&&au.f===b.dataset.f;b.setAttribute('aria-pressed',on);b.textContent=on?(au.w?'読み込み中':au.sp?'止める（端末の声）':'止める'):b.dataset.h+AF.find(a=>a[0]==b.dataset.f)[1]})}
+function hush(){if(!au)return;const sp=au.sp;au=null;uq=[];AE.onended=AE.onerror=null;AE.pause();if(sp)SY.cancel();lamp()}
+function say(y,f){const same=au&&au.y===y&&au.f===f;hush();if(same)return;if(run){rest();paint()}
+  const me=au={y,f},K=keys(y),L=lines(y),m=AB.get(P.n)?.m,on=()=>au===me,end=()=>{if(on())hush()};
+  const spare=()=>{if(!on())return;AE.onended=AE.onerror=null;if(!SY){end();return}me.w=false;me.sp=true;lamp();uq=L.map((t,i)=>{const u=voiced(t,+f);u.onerror=end;if(i===L.length-1)u.onend=end;return u});uq.forEach(u=>SY.speak(u))};
+  const go_=(m,i)=>{if(!on())return;me.w=false;lamp();const nx=()=>i+1<K.length?go_(m,i+1):end(),up=()=>{if(AE.ended)nx()};AE.onended=up;AE.onerror=spare;AE.src=m[K[i]];AE.defaultPlaybackRate=AE.playbackRate=+f;AE.play().catch(e=>{if(on()&&e.name!=='AbortError')spare()});
+    /* 文の終わりの無音を CUT 秒だけ早く切り上げて次の文へ移る */
+    if(i+1<K.length){const t=setInterval(()=>{if(!on()||AE.onended!==up)clearInterval(t);else if(AE.currentTime>.2&&AE.duration-AE.currentTime<CUT){clearInterval(t);nx()}},20)}};
+  if(m){go_(m,0);return}
+  /* 読み込みを待つ間に、押した操作のうちに無音を鳴らしておく（iPhoneで、あとから音を出せるように） */
+  me.w=true;lamp();AE.src=HUSH;AE.play().catch(()=>{});clips(P.n).then(m=>go_(m,0),spare)}
 const nav=h=>{window.history.replaceState(null,'',h);route();scrollTo(0,0)};
 const go=(n,s)=>nav(`#p${n}-s${s+1}`);
 const firstCard=from=>{for(let k=0;k<P.V.length;k++){const i=(from+k)%P.V.length;if(get('v'+i)!==1)return i}return -1};
@@ -204,7 +221,7 @@ function draw(){hush();
   $('hist').setAttribute('aria-pressed',hist);$('steps').hidden=hist||list;
   if(hist||list){main.innerHTML=hist?history():listing();return}
   $('steps').innerHTML=STEPS.map((s,i)=>{const l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${s[1]=='別アプリ'?'app':''} ${t?'done':''}" aria-pressed="${i===step}">${i+1} ${s[0]}<small>${s[1]}</small><em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
-  main.innerHTML=[listen,quiz,trans,words,again][step]();if(step===2&&!full)paint(1);
+  main.innerHTML=[listen,quiz,trans,words,again][step]();clips(P.n).catch(()=>{});if(step===2&&!full)paint(1);
 }
 const days=()=>Object.keys(kv).filter(k=>k[0]==='d').map(k=>k.slice(1)).sort();
 const lastDone=(n,s)=>days().filter(d=>dget(d,n+'d'+s)).pop();
@@ -239,7 +256,7 @@ function dayOf(p){const g=k=>dget(hd,p.n+k),L=[];
   <div class="five">${STEPS.map((s,i)=>`<button data-hk="${p.n}d${i}" aria-pressed="${!!g('d'+i)}">${i+1} ${s[0]}<small>${g('d'+i)?'完了':'未完了'}</small></button>`).join('')}</div>
   ${L.length?`<dl>${L.join('')}</dl>`:'<p class="mute">つまずいた所の記録はありません。</p>'}</section>`}
 const listen=()=>`<h2>英文を見ずに、通しで聞く</h2>
-<ol class="do"><li>Cut &amp; Loop で <b class="en">${E(P.t)}</b> を開く</li><li>止めずに1〜2回聞き、話の大筋だけつかむ</li><li>聞き取れない所があっても、ここでは気にせず次へ進む</li></ol><div class="row" style="margin:4px 0 8px">${aud('a','全文 ')}</div>${SY?vsel():''}${next('次へ：問題')}`;
+<ol class="do"><li>Cut &amp; Loop で <b class="en">${E(P.t)}</b> を開く</li><li>止めずに1〜2回聞き、話の大筋だけつかむ</li><li>聞き取れない所があっても、ここでは気にせず次へ進む</li></ol><div class="row" style="margin:4px 0 8px">${aud('a','全文 ')}</div>${next('次へ：問題')}`;
 function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">本文は見ずに選びます。解説は選んだあとに出ます。</p>`+P.Q.map((q,i)=>{const a=get('q'+i);
   return `<section class="q"><p class="en">${i+1}. ${E(q.q)}</p><div class="row">${aud('q'+i)}</div>${q.o.map((o,k)=>`<button data-q="${i}" data-k="${k}" ${a!==null?'disabled':''} class="${a===null?'':k===q.a?'right':k===a?'wrong':''}">${k+1}. ${E(o)}</button>`).join('')}
   ${a!==null?`<div class="ex"><b>${a===q.a?'正解':'不正解。正解は '+(q.a+1)}</b><p>${E(q.x)}</p><p class="en">${E(q.r)}</p></div>`:''}</section>`}).join('')+
@@ -253,7 +270,7 @@ function trans(){
   <p class="mute" style="margin-top:10px">速さ（wpm＝1分間に進む語数）</p><div id="wpm">${WPM.map(v=>`<button data-v="${v}" aria-pressed="${speed===v}">${v}wpm</button>`).join('')}</div>
   <div class="row" style="margin-top:12px"><span class="mute">和訳</span><button data-ja="1" aria-pressed="${ja}">出す</button><button data-ja="0" aria-pressed="${!ja}">出さない</button></div>
   <div id="board"><div class="row" style="justify-content:space-between"><span id="pa"></span><span id="no"></span></div><div id="flow" class="${ja?'':'noja'}"></div></div>
-  <div class="row" style="margin-bottom:12px">${aud('s')}<span class="mute">今の文を読み上げます</span></div>${SY?vsel():''}
+  <div class="row" style="margin-bottom:12px">${aud('s')}<span class="mute">今の文を読み上げます</span></div>
   <details id="str"><summary>文の構造を見る</summary><div class="st"></div></details>
   <div id="chips" aria-label="文を選ぶ"></div>
   <p class="mute" style="margin-top:8px">赤枠は「つまった」文、色付きは「つまった」を押さずに読み終えた文です。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：単語')}
@@ -277,7 +294,7 @@ function words(){const left=P.V.filter((v,i)=>get('v'+i)!==1).length,v=P.V[vi];
   `<details ${vall?'open':''} id="vl"><summary>一覧で見る・戻す</summary><table><tbody>${P.V.map((v,i)=>`<tr><td class="en">${E(v[0])}</td><td>${E(v[1])}</td><td><button data-t="${i}" aria-pressed="${get('v'+i)===1}">${get('v'+i)===1?'覚えた':'まだ'}</button></td></tr>`).join('')}</tbody></table></details>`+next('次へ：聞き直す')}
 function again(){const b=stuck(),n=D[D.indexOf(P)+1];return `<h2>文字を見ずに、もう一度聞く</h2>
 <ol class="do"><li>${b.length?'下の「つまった」文を、Cut &amp; Loop で繰り返し聞く':'つまった文はありません。あれば、ここに並びます'}</li><li><b class="en">${E(P.t)}</b> を通しで聞き、聞こえた順に意味を取る</li><li>要旨を開き、自分の理解と比べる</li></ol>
-<div class="row" style="margin:4px 0 8px">${aud('a','全文 ')}</div>${SY?vsel():''}
+<div class="row" style="margin:4px 0 8px">${aud('a','全文 ')}</div>
 ${b.map(i=>`<div class="sen"><div class="en">${i+1}. ${senEn(P.S[i])}</div><div class="row">${aud('s'+i)}</div></div>`).join('')}
 <details><summary>要旨を見る</summary><p>${E(P.gist)}</p></details>
 ${next(n?`次へ：第${n.n}題`:'学習の記録を見る')}
