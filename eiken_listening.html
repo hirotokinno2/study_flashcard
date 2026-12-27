@@ -39,7 +39,7 @@ h1{font-size:clamp(24px,4vw,32px);line-height:1.2;font-weight:900}
 #picks button,.head button{background:transparent;color:#fff;border-color:#ffffff80;padding-inline:14px}#picks p{text-align:center;line-height:1.35;font-weight:700}#picks p small{font-size:14px;white-space:nowrap}.q .row{margin-block:4px 10px}.au{border-color:var(--link)}.q .row button{display:inline-block;width:auto;margin-top:0;font:700 16px/1.3 inherit;font-family:inherit}
 #picks p span{display:block;font-size:18px}#picks button:disabled{opacity:.4}
 .head button[aria-pressed=true]{background:#fff;color:#1c3f9f}
-#steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:20px 0 0;padding:0;gap:6px}
+#steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:20px 0 0;padding:0;gap:6px}
 #steps button{width:100%;height:100%;padding:10px 4px;font-size:16px;text-align:center}
 #steps small{display:block;font-size:13px;font-weight:400;margin-top:2px}
 #steps em{display:block;font-style:normal;font-size:13px;font-weight:400;color:var(--mute)}#steps .done em{color:var(--red);font-weight:700}#steps [aria-pressed=true] em{color:#fff}
@@ -94,7 +94,7 @@ textarea:focus-visible{outline:3px solid var(--red);outline-offset:1px}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin-top:8px}
 .list button{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:10px 12px}.list small{font-size:13px;font-weight:400;color:var(--mute);text-align:right;line-height:1.35}.list small b{color:var(--red);display:block}
 .day{padding-block:20px;border-top:1px solid var(--line)}
-.five{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block:12px}.five button{padding:8px 2px;font-size:15px}.five small{display:block;font-size:13px;font-weight:400}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-block:12px}.five button{padding:8px 2px;font-size:15px}.five small{display:block;font-size:13px;font-weight:400}
 .day dl{margin:0}.day dt{font-weight:700;margin-top:12px}.day dd{margin:4px 0 0;padding-left:14px;border-left:1px solid var(--line);white-space:pre-wrap}.day i{color:var(--red);font-style:normal;font-weight:700}
 </style>
 <main class="w" id="main"><p id="load">英文を読み込んでいます</p>
@@ -123,7 +123,8 @@ async function load(){let k=null;try{k=localStorage.getItem(PK)}catch(e){}
 let D;try{D=await load()}catch(e){document.getElementById('load').textContent='英文を開けませんでした。アプリを閉じて、開き直してください。';return}
 const $=i=>document.getElementById(i),main=$('main');
 const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const STEPS=[['訳す'],['単語'],['Q&A']],LAST=2;
+/* 手順の番号は記録に使うので変えない（0訳す 1表現 2問題 3聞く 4聞き直す）。画面に出す順番は ORD */
+const STEPS=[['訳す','順番に'],['表現','カード'],['問題','答える'],['聞く','文字なし'],['聞き直す','文字なし']],ORD=[3,2,0,1,4],OLD=[0,1,2],nth=i=>ORD.indexOf(i)+1;
 const rn=r=>r.replace('-','年度 第')+'回',lab=p=>`${rn(p.r)} No.${p.no}`;
 /* 記録: 題ごと・日ごとに {key:[値,更新時刻]}。クラウドへの送信は sync.js が行う */
 const KEY='eiken-listening-kid-v1',LOG='eiken-listening-log-v1';let kv={};
@@ -136,21 +137,22 @@ const flush=()=>{if(late)local()};
 function putId(id,k,v){(kv[id]??={})[k]=[v,Date.now()];if(k==='cur'||(v===1&&/^s\d+$/.test(k))){if(!late)late=setTimeout(local,20000)}else local()}
 addEventListener('visibilitychange',()=>{if(document.hidden)flush()},true);addEventListener('pagehide',flush);
 const put=(k,v,n=P.n)=>putId('p'+n,k,v);
-/* 日ごとの記録のキー: 題番号 + d手順=完了（0訳す 1単語 2Q&A） / q設問=わからなかった / s文=つまった / w語=まだ / m手順=メモ */
+/* 日ごとの記録のキー: 題番号 + d手順=完了（0訳す 1表現 2問題 3聞く 4聞き直す） / q設問=わからなかった / s文=つまった / w語=まだ / m手順=メモ */
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const today=()=>ymd(new Date());
 const dget=(day,k)=>kv['d'+day]?.[k]?.[0]??null,dput=(k,v,day=today())=>putId('d'+day,k,v);
 const jd=day=>{const [y,m,d]=day.split('-').map(Number);return `${m}月${d}日（${'日月火水木金土'[new Date(y,m-1,d).getDay()]}）`};
-/* 毎日の目標用の記録（kiroku.js の kind:yaku）。3つの手順がそろった日を s:'0'（1題達成）、
-   まだそろっていない日を s:'1' とする。達成したあとは、また3つそろうと次の1題になる */
+/* 毎日の目標用の記録（kiroku.js の kind:yaku）。5つの手順がそろった日を s:'0'（1題達成）、
+   まだそろっていない日を s:'1' とする。達成したあとは、また5つそろうと次の1題になる。
+   手順が3つ（訳す・表現・問題）だったころに達成した日は、達成のまま残す */
 function relog(n){let log;try{log=JSON.parse(localStorage.getItem(LOG))||{}}catch(e){log={}}
-  for(const k in log)if(log[k].id==='p'+n)delete log[k];
-  let set=new Set();for(const d of days()){const v=kv['d'+d],st=[0,1,2].filter(i=>v[n+'d'+i]?.[0]);if(!st.length)continue;
+  const won=new Set();for(const k in log)if(log[k].id==='p'+n){if(log[k].s==='0')won.add(k.slice(0,10));delete log[k]}
+  let set=new Set();for(const d of days()){const v=kv['d'+d],st=ORD.filter(i=>v[n+'d'+i]?.[0]);if(!st.length)continue;
     st.forEach(i=>set.add(i));let t=Math.max(...st.map(i=>v[n+'d'+i][1]));if(ymd(new Date(t))!==d){const [y,m,q]=d.split('-').map(Number);t=new Date(y,m-1,q,12).getTime()}
-    const all=set.size===3;log[d+'|p'+n]={t,id:'p'+n,m:'c',s:all?'0':'1'};if(all)set=new Set()}
+    const all=set.size===5||won.has(d)&&OLD.every(i=>set.has(i))&&(d<today()||!v[n+'d3']&&!v[n+'d4']);log[d+'|p'+n]={t,id:'p'+n,m:'c',s:all?'0':'1'};if(all)set=new Set()}
   try{localStorage.setItem(LOG,JSON.stringify(log))}catch(e){}}
 
-let P=D[0],step=0,si=0,ci=0,run=null,full=false,ng=false,vi=0,flip=false,vall=false,speed=130,arm=false,bad=false,hist=false,list=false,lf=0,lr='',rv=new Set(),hd=today(),hm=hd.slice(0,7);
+let P=D[0],step=3,si=0,ci=0,run=null,full=false,ng=false,vi=0,flip=false,vall=false,speed=130,arm=false,bad=false,hist=false,list=false,lf=0,lr='',rv=new Set(),hd=today(),hm=hd.slice(0,7);
 /* 速さは wpm（1分間に進む語数）。以前の設定 180・240・320 は、実際の速さが近い数字に読みかえる */
 const WPM=[90,110,130,150,170,190,210];try{const v=+localStorage.getItem('eiken-listening-wpm');speed=WPM.includes(v)?v:{180:150,240:190,320:190}[v]||130}catch(e){}
 /* 和訳を英語の下に出すか（1文ずつの画面だけ）。端末ごとに覚える */
@@ -161,7 +163,7 @@ const rest=()=>{stop();flush()};
 function route(){hush();flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
   if(hist){stop();hd=today();hm=hd.slice(0,7);draw();return}
   const m=/^#p(\d+)-s(\d)$/.exec(location.hash);stop();
-  P=D.find(p=>p.n==m?.[1])||recent();step=m?Math.min(LAST,Math.max(0,m[2]-1)):0;rv.clear();
+  P=D.find(p=>p.n==m?.[1])||recent();step=m?Math.min(4,Math.max(0,m[2]-1)):3;rv.clear();
   si=Math.min(get('cur')||0,P.S.length-1);ci=0;ng=full=flip=vall=arm=false;vi=firstCard(0);bad=false;draw();if(step===0&&m)play()}
 /* 最後に練習した題 */
 const recent=()=>{let b=D[0],t=0;for(const p of D)for(const v of Object.values(kv['p'+p.n]||{}))if(v[1]>t){t=v[1];b=p}return b};
@@ -186,9 +188,9 @@ const SY=window.speechSynthesis,AF=[[1,'聞く'],[.8,'ゆっくり']];let au=nul
 const aud=(y,h='')=>AF.map(([f,t])=>`<button class="au" data-y="${y}" data-f="${f}" data-h="${h}">${h+t}</button>`).join('');
 const word=v=>/\.\.\.|\b[AB]\b|one’s|oneself/.test(v[0])?v[2]:v[0];
 const exam=v=>P.S.find(s=>s.e.join(' ').includes(v[2]))?.e||P.Q.flatMap(q=>[[q[0]],[q[2]]]).find(e=>e[0].includes(v[2]));
-function lines(y){const i=+y.slice(1),k=y[0];return k==='s'?[P.S[y==='s'?si:i].e.join(' ')]:k==='a'?P.S.map(s=>s.e.join(' ')):k==='w'?[word(P.V[vi])]:k==='x'?[exam(P.V[vi]).join(' ')]:k==='q'?[P.Q[i][0]]:[P.Q[i][2]]}
+function lines(y){const i=+y.slice(1),k=y[0];return k==='s'?[P.S[y==='s'?si:i].e.join(' ')]:k==='a'?P.S.map(s=>s.e.join(' ')):k==='b'?P.S.filter(s=>s.g==='B').map(s=>s.e.join(' ')):k==='w'?[word(P.V[vi])]:k==='x'?[exam(P.V[vi]).join(' ')]:k==='q'?[P.Q[i][0]]:[P.Q[i][2]]}
 /* 音声：あらかじめ作った自然な声（eiken_listening_a.bin〜l.bin、回ごとに1つ）。題ごとに英文データと同じ鍵で暗号化してあり、
-   開いた題の分だけ読み込む。AI={題:[ファイル,位置,長さ]}。y=読む所 f=速さ。同じボタンをもう一度押すと止まる */
+   開いた題の分だけ読み込む。AI={題:[ファイル,位置,長さ]}。y=読む所（b=放送文だけ） f=速さ。同じボタンをもう一度押すと止まる */
 const AI={"1":["a",0,150858],"2":["a",150858,276440],"3":["a",427298,185317],"4":["a",612615,186438],"5":["a",799053,170817],"6":["a",969870,202035],"7":["a",1171905,213936],"8":["a",1385841,158916],"9":["a",1544757,181518],"10":["a",1726275,173216],"11":["a",1899491,374597],"12":["a",2274088,425736],"13":["a",2699824,395236],"14":["a",3095060,381860],"15":["a",3476920,415639],"16":["a",3892559,276097],"17":["a",4168656,221497],"18":["a",4390153,289418],"19":["a",4679571,276135],"20":["a",4955706,294256],"21":["b",0,210734],"22":["b",210734,206051],"23":["b",416785,202996],"24":["b",619781,152095],"25":["b",771876,187996],"26":["b",959872,262557],"27":["b",1222429,187557],"28":["b",1409986,210338],"29":["b",1620324,195235],"30":["b",1815559,182558],"31":["b",1998117,388758],"32":["b",2386875,423398],"33":["b",2810273,363915],"34":["b",3174188,445776],"35":["b",3619964,384177],"36":["b",4004141,295915],"37":["b",4300056,277098],"38":["b",4577154,328575],"39":["b",4905729,298093],"40":["b",5203822,287256],"41":["c",0,262438],"42":["c",262438,180036],"43":["c",442474,159996],"44":["c",602470,171434],"45":["c",773904,206117],"46":["c",980021,206477],"47":["c",1186498,222698],"48":["c",1409196,196875],"49":["c",1606071,180418],"50":["c",1786489,220058],"51":["c",2006547,400438],"52":["c",2406985,387697],"53":["c",2794682,362237],"54":["c",3156919,391297],"55":["c",3548216,400036],"56":["c",3948252,291318],"57":["c",4239570,286335],"58":["c",4525905,308314],"59":["c",4834219,292938],"60":["c",5127157,246696],"61":["d",0,184636],"62":["d",184636,189076],"63":["d",373712,182935],"64":["d",556647,198935],"65":["d",755582,173115],"66":["d",928697,199018],"67":["d",1127715,198437],"68":["d",1326152,209874],"69":["d",1536026,205196],"70":["d",1741222,204956],"71":["d",1946178,426355],"72":["d",2372533,434714],"73":["d",2807247,397637],"74":["d",3204884,472797],"75":["d",3677681,409296],"76":["d",4086977,285657],"77":["d",4372634,291015],"78":["d",4663649,285975],"79":["d",4949624,264855],"80":["d",5214479,292277],"81":["e",0,203038],"82":["e",203038,195215],"83":["e",398253,165877],"84":["e",564130,210257],"85":["e",774387,194698],"86":["e",969085,187794],"87":["e",1156879,203612],"88":["e",1360491,242673],"89":["e",1603164,241836],"90":["e",1845000,213215],"91":["e",2058215,400017],"92":["e",2458232,452155],"93":["e",2910387,381677],"94":["e",3292064,454177],"95":["e",3746241,412877],"96":["e",4159118,299036],"97":["e",4458154,318414],"98":["e",4776568,295338],"99":["e",5071906,274796],"100":["e",5346702,319337],"101":["f",0,169534],"102":["f",169534,203858],"103":["f",373392,177897],"104":["f",551289,213853],"105":["f",765142,202415],"106":["f",967557,188956],"107":["f",1156513,209692],"108":["f",1366205,207696],"109":["f",1573901,186916],"110":["f",1760817,218896],"111":["f",1979713,384658],"112":["f",2364371,410937],"113":["f",2775308,423715],"114":["f",3199023,441356],"115":["f",3640379,368135],"116":["f",4008514,247077],"117":["f",4255591,329675],"118":["f",4585266,283195],"119":["f",4868461,311414],"120":["f",5179875,292796],"121":["g",0,178737],"122":["g",178737,193838],"123":["g",372575,194357],"124":["g",566932,182696],"125":["g",749628,211518],"126":["g",961146,225374],"127":["g",1186520,195575],"128":["g",1382095,212994],"129":["g",1595089,204657],"130":["g",1799746,220797],"131":["g",2020543,385977],"132":["g",2406520,454397],"133":["g",2860917,414437],"134":["g",3275354,424756],"135":["g",3700110,426936],"136":["g",4127046,302337],"137":["g",4429383,314797],"138":["g",4744180,280234],"139":["g",5024414,350611],"140":["g",5375025,331796],"141":["h",0,183694],"142":["h",183694,217536],"143":["h",401230,174197],"144":["h",575427,198337],"145":["h",773764,233997],"146":["h",1007761,230635],"147":["h",1238396,222955],"148":["h",1461351,232899],"149":["h",1694250,198197],"150":["h",1892447,205379],"151":["h",2097826,380956],"152":["h",2478782,457916],"153":["h",2936698,416357],"154":["h",3353055,399196],"155":["h",3752251,408735],"156":["h",4160986,284515],"157":["h",4445501,298918],"158":["h",4744419,349974],"159":["h",5094393,286335],"160":["h",5380728,340134],"161":["i",0,196794],"162":["i",196794,197735],"163":["i",394529,189535],"164":["i",584064,203293],"165":["i",787357,185113],"166":["i",972470,233394],"167":["i",1205864,219317],"168":["i",1425181,218193],"169":["i",1643374,200494],"170":["i",1843868,175653],"171":["i",2019521,394354],"172":["i",2413875,455856],"173":["i",2869731,443534],"174":["i",3313265,461716],"175":["i",3774981,426417],"176":["i",4201398,325014],"177":["i",4526412,287353],"178":["i",4813765,309855],"179":["i",5123620,281772],"180":["i",5405392,278756],"181":["j",0,175754],"182":["j",175754,191318],"183":["j",367072,191578],"184":["j",558650,190791],"185":["j",749441,207614],"186":["j",957055,206414],"187":["j",1163469,212416],"188":["j",1375885,215737],"189":["j",1591622,240116],"190":["j",1831738,230774],"191":["j",2062512,438856],"192":["j",2501368,468856],"193":["j",2970224,458196],"194":["j",3428420,512196],"195":["j",3940616,429116],"196":["j",4369732,239636],"197":["j",4609368,231217],"198":["j",4840585,293395],"199":["j",5133980,297057],"200":["j",5431037,324577],"201":["k",0,194973],"202":["k",194973,193360],"203":["k",388333,174175],"204":["k",562508,189796],"205":["k",752304,203875],"206":["k",956179,202212],"207":["k",1158391,203395],"208":["k",1361786,204251],"209":["k",1566037,186351],"210":["k",1752388,219391],"211":["k",1971779,439855],"212":["k",2411634,472536],"213":["k",2884170,440396],"214":["k",3324566,425736],"215":["k",3750302,423217],"216":["k",4173519,306016],"217":["k",4479535,300955],"218":["k",4780490,292794],"219":["k",5073284,282976],"220":["k",5356260,343395],"221":["l",0,204916],"222":["l",204916,178514],"223":["l",383430,217617],"224":["l",601047,203838],"225":["l",804885,208174],"226":["l",1013059,197634],"227":["l",1210693,221553],"228":["l",1432246,186334],"229":["l",1618580,204639],"230":["l",1823219,192953],"231":["l",2016172,434516],"232":["l",2450688,394655],"233":["l",2845343,432597],"234":["l",3277940,467536],"235":["l",3745476,423236],"236":["l",4168712,311656],"237":["l",4480368,327635],"238":["l",4808003,299178],"239":["l",5107181,320698],"240":["l",5427879,248918]};
 const CUT=.28,AB=new Map(),AE=new Audio(),HUSH='data:audio/wav;base64,'+btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0'+'\x80'.repeat(800));AE.preservesPitch=AE.webkitPreservesPitch=true;
 function clips(n){let c=AB.get(n);if(c)return c.p;c={m:null};
@@ -199,7 +201,7 @@ function clips(n){let c=AB.get(n);if(c)return c.p;c={m:null};
   c.p.catch(()=>{if(AB.get(n)===c)AB.delete(n)});AB.set(n,c);
   for(const [k,v] of AB)if(AB.size>4&&k!==n){AB.delete(k);if(v.m)Object.values(v.m).forEach(u=>URL.revokeObjectURL(u))}
   return c.p}
-function keys(y){const i=y.slice(1),k=y[0];if(y==='s')return ['s'+si];if(k==='a')return P.S.map((s,i)=>'s'+i);if(k==='w')return ['v'+vi];if(k!=='x')return [k+i];
+function keys(y){const i=y.slice(1),k=y[0];if(y==='s')return ['s'+si];if(k==='a')return P.S.map((s,i)=>'s'+i);if(k==='b')return P.S.flatMap((s,i)=>s.g==='B'?['s'+i]:[]);if(k==='w')return ['v'+vi];if(k!=='x')return [k+i];
   const t=lines(y)[0],j=P.S.findIndex(s=>s.e.join(' ')===t);if(j>=0)return ['s'+j];const q=P.Q.findIndex(q=>q[0]===t);return [q>=0?'q'+q:'n'+P.Q.findIndex(q=>q[2]===t)]}
 function lamp(){document.querySelectorAll('.au').forEach(b=>{const on=!!au&&au.y===b.dataset.y&&au.f===b.dataset.f;b.setAttribute('aria-pressed',on);b.textContent=on?(au.w?'読み込み中':au.sp?'止める（端末の声）':'止める'):b.dataset.h+AF.find(a=>a[0]==b.dataset.f)[1]})}
 function hush(){if(!au)return;const sp=au.sp;au=null;uq=[];AE.onended=AE.onerror=null;AE.pause();if(sp)SY.cancel();lamp()}
@@ -223,8 +225,8 @@ function draw(){hush();
   $('picks').innerHTML=`<button data-p="${P.n-1}" ${i?'':'disabled'}>前の題</button><p><small>${lab(P)}</small><span>${E(P.t)}</span></p><button data-p="${P.n+1}" ${D[i+1]?'':'disabled'}>次の題</button>`;
   $('hist').setAttribute('aria-pressed',hist);$('steps').hidden=hist||list;
   if(hist||list){main.innerHTML=hist?history():listing();return}
-  $('steps').innerHTML=STEPS.map((s,i)=>{const l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${t?'done':''}" aria-pressed="${i===step}">${i+1} ${s[0]}<em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
-  main.innerHTML=[trans,words,qa][step]();clips(P.n).catch(()=>{});if(step===0&&!full)paint(1);
+  $('steps').innerHTML=ORD.map(i=>{const s=STEPS[i],l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${t?'done':''}" aria-pressed="${i===step}">${nth(i)} ${s[0]}<small>${s[1]}</small><em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
+  main.innerHTML=[trans,words,qa,listen,again][step]();clips(P.n).catch(()=>{});if(step===0&&!full)paint(1);
 }
 const days=()=>Object.keys(kv).filter(k=>k[0]==='d').map(k=>k.slice(1)).sort();
 const lastDone=(n,s)=>days().filter(d=>dget(d,n+'d'+s)).pop();
@@ -233,15 +235,17 @@ function parse(day){const o={};for(const k in kv['d'+day]||{}){const m=/^(\d+)([
   for(const n in o)for(const c in o[n])o[n][c].sort((a,b)=>a-b);return o}
 const hits=(day,n,c)=>parse(day)[n]?.[c]||[];
 function listing(){const L={};for(const d of days()){const o=parse(d);for(const n in o){const x=L[n]??={s:new Set(),d:''};o[n].d.forEach(i=>x.s.add(i));if(o[n].d.length)x.d=d}}
-  const c=p=>L[p.n]?.s.size||0,F=[['すべて',()=>1],['完了',p=>c(p)===3],['途中',p=>c(p)<3&&L[p.n]],['まだ',p=>!L[p.n]]],R=[...new Set(D.map(p=>p.r))],D1=D.filter(p=>!lr||p.r===lr),ps=D1.filter(F[lf][1]);
-  return `<h2>題の一覧</h2><p class="mute">「2/3 済」は、3つの手順のうち一度でも完了にした数です。</p>
+  let log={};try{log=JSON.parse(localStorage.getItem(LOG))||{}}catch(e){}
+  /* 3つの手順だったころに達成した題も「完了」に入れる */
+  const won=new Set(Object.values(log).filter(x=>x.s==='0').map(x=>x.id)),c=p=>L[p.n]?.s.size||0,ok=p=>c(p)===5||c(p)>0&&won.has('p'+p.n),F=[['すべて',()=>1],['完了',ok],['途中',p=>!ok(p)&&L[p.n]],['まだ',p=>!L[p.n]]],R=[...new Set(D.map(p=>p.r))],D1=D.filter(p=>!lr||p.r===lr),ps=D1.filter(F[lf][1]);
+  return `<h2>題の一覧</h2><p class="mute">「3/5 済」は、5つの手順のうち一度でも完了にした数です。</p>
   <label for="rd" style="display:block;margin-top:14px">回を選ぶ</label><select id="rd"><option value="">全12回（240題）</option>${R.map(r=>`<option value="${r}" ${r===lr?'selected':''}>${rn(r)}</option>`).join('')}</select>
   <div class="row" style="margin-top:12px">${F.map((f,i)=>`<button data-lf="${i}" aria-pressed="${i===lf}">${f[0]} ${D1.filter(f[1]).length}</button>`).join('')}</div>
-  ${R.map(r=>{const q=ps.filter(p=>p.r===r);return q.length?`<h3 class="rh">${rn(r)}</h3><div class="list">${q.map(p=>`<button data-p="${p.n}"><span>${p.no}</span><span>${E(p.t)}</span><small>${c(p)?`<b>${c(p)}/3 済</b>${L[p.n].d.slice(5).replace('-','/').replace(/^0/,'')}`:L[p.n]?'途中':''}</small></button>`).join('')}</div>`:''}).join('')||'<p style="margin-top:18px">当てはまる題はありません。</p>'}`}
-function trouble(){const d=today(),c=['s','w','q'][step];const h=hits(d,P.n,c);
-  return `今日つまずいた${['文','単語','Q&amp;A'][step]}：`+(h.length?h.map(i=>c==='w'?E(P.V[i]?.[0]):i+1).join('、'):'なし')}
+  ${R.map(r=>{const q=ps.filter(p=>p.r===r);return q.length?`<h3 class="rh">${rn(r)}</h3><div class="list">${q.map(p=>`<button data-p="${p.n}"><span>${p.no}</span><span>${E(p.t)}</span><small>${c(p)?`<b>${ok(p)?'完了':c(p)+'/5 済'}</b>${L[p.n].d.slice(5).replace('-','/').replace(/^0/,'')}`:L[p.n]?'途中':''}</small></button>`).join('')}</div>`:''}).join('')||'<p style="margin-top:18px">当てはまる題はありません。</p>'}`}
+function trouble(){const d=today(),c=['s','w','q'][step];if(!c)return '';const h=hits(d,P.n,c);
+  return `今日つまずいた${['文','表現','問題'][step]}：`+(h.length?h.map(i=>c==='w'?E(P.V[i]?.[0]):i+1).join('、'):'なし')}
 const next=label=>{const d=today(),on=dget(d,P.n+'d'+step),t=trouble();return `<section class="next"><h3>${jd(d)}の記録</h3>
-  ${t?`<p id="tr">${t}</p>`:''}<label for="memo">つまずいた所のメモ${t?'（任意）':''}</label><textarea id="memo" data-day="${d}" data-k="${P.n}m${step}" >${E(dget(d,P.n+'m'+step)||'')}</textarea>
+  ${t?`<p id="tr">${t}</p>`:''}<label for="memo">つまずいた所のメモ${t?'（任意）':''}</label><textarea id="memo" data-day="${d}" data-k="${P.n}m${step}" placeholder="${step>2?'例：3文目の with which が聞き取れなかった':''}">${E(dget(d,P.n+'m'+step)||'')}</textarea>
   <div class="row"><button class="${on?'':'go'}" data-a="mark" aria-pressed="${!!on}">${on?'完了（押すと取り消し）':'この手順を完了にする'}</button><button data-a="next">${label}</button></div></section>`};
 function history(){const [y,m]=hm.split('-').map(Number),f=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate(),t=today();
   const o=parse(hd),ps=D.filter(p=>o[p.n]);
@@ -250,32 +254,41 @@ function history(){const [y,m]=hm.split('-').map(Number),f=new Date(y,m-1,1).get
   <div id="cal">${[...'日月火水木金土'].map(c=>`<span>${c}</span>`).join('')}${'<i></i>'.repeat(f)}${Array.from({length:n},(_,i)=>{const d=hm+'-'+String(i+1).padStart(2,'0'),x=Object.values(parse(d)),c=x.reduce((a,v)=>a+v.d.length,0),a=x.length;return `<button data-day="${d}" class="${a?'has':''} ${d===t?'today':''}" aria-pressed="${d===hd}">${i+1}<small>${c?c+' 済':a?'途中':''}</small></button>`}).join('')}</div>
   <h2>${jd(hd)}</h2>`+(ps.length?ps.map(p=>dayOf(p)).join(''):`<p style="margin-top:8px">この日の記録はありません。</p>`)}
 function dayOf(p){const g=k=>dget(hd,p.n+k),L=[];
-  STEPS.forEach((s,i)=>{let h='';
+  ORD.forEach(i=>{const s=STEPS[i];let h='';
     if(i===2)h=hits(hd,p.n,'q').map(k=>{const q=p.Q[k];return `<dd><span class="en">${E(q[0])}</span><br>答え：<span class="en">${E(q[2])}</span></dd>`}).join('');
     if(i===0)h=hits(hd,p.n,'s').map(k=>`<dd class="en">${k+1}. ${senEn(p.S[k])}</dd>`).join('');
     if(i===1)h=hits(hd,p.n,'w').map(k=>`<dd><span class="en">${E(p.V[k][0])}</span>　${E(p.V[k][1])}</dd>`).join('');
     const m=g('m'+i);if(m)h+=`<dd>メモ：${E(m)}</dd>`;
-    if(h)L.push(`<dt>${i+1} ${s[0]}でつまずいた所</dt>${h}`)});
+    if(h)L.push(`<dt>${nth(i)} ${s[0]}でつまずいた所</dt>${h}`)});
   return `<section class="day"><div class="head"><h3>${lab(p)}<br>${E(p.t)}</h3><button data-p="${p.n}" style="color:var(--ink);border-color:var(--line)">この題を開く</button></div>
-  <div class="five">${STEPS.map((s,i)=>`<button data-hk="${p.n}d${i}" aria-pressed="${!!g('d'+i)}">${i+1} ${s[0]}<small>${g('d'+i)?'完了':'未完了'}</small></button>`).join('')}</div>
+  <div class="five">${ORD.map(i=>`<button data-hk="${p.n}d${i}" aria-pressed="${!!g('d'+i)}">${nth(i)} ${STEPS[i][0]}<small>${g('d'+i)?'完了':'未完了'}</small></button>`).join('')}</div>
   ${L.length?`<dl>${L.join('')}</dl>`:'<p class="mute">つまずいた所の記録はありません。</p>'}</section>`}
-function qa(){const last=D[D.indexOf(P)+1];
-  return `<h2>Question と Answer</h2><p class="mute">Question の答えを思い出してから「答えを見る」を押します。</p>`+P.Q.map((q,i)=>{const a=get('q'+i),o=rv.has(i)||a!==null;
+/* Part 3 の状況（Situation）は、本番でも問題用紙に書いてあるので、聞く前に見せる */
+const sit=()=>P.S.some(s=>s.g==='S')?`<div class="ex" style="margin-block:14px"><b>Situation（問題に書かれている状況）</b>${P.S.filter(s=>s.g==='S').map(s=>`<p class="en">${E(s.e.join(' '))}</p>`).join('')}</div>`:'';
+const listen=()=>`<h2>英文を見ずに、通しで聞く</h2>${sit()}
+<ol class="do"><li>${P.pt===3?'状況を読み、何を聞き取ればよいか考える':'「全文 聞く」を押す'}</li><li>止めずに1〜2回聞き、話の大筋だけつかむ</li><li>聞き取れない所があっても、ここでは気にせず次へ進む</li></ol><div class="row" style="margin:4px 0 8px">${aud('b','全文 ')}</div>${next('次へ：問題')}`;
+function again(){const b=stuck(),last=D[D.indexOf(P)+1];return `<h2>文字を見ずに、もう一度聞く</h2>
+<ol class="do"><li>${b.length?'下の「つまった」文を、聞き取れるまで繰り返し聞く':'つまった文はありません。あれば、ここに並びます'}</li><li>通しで聞き、聞こえた順に意味を取る</li><li>日本語訳を開き、自分の理解と比べる</li></ol><div class="row" style="margin:4px 0 8px">${aud('b','全文 ')}</div>
+${b.map(i=>`<div class="sen"><div class="en">${i+1}. ${senEn(P.S[i])}</div><div class="row">${aud('s'+i)}</div></div>`).join('')}
+<details><summary>日本語訳を見る</summary>${P.S.map(s=>`<p style="margin-bottom:8px">${s.j.map(E).join(' ')}</p>`).join('')}</details>
+${next(last?`次へ：${lab(last)}`:'学習の記録を見る')}
+<button data-a="reset" style="margin-top:24px">${arm?'もう一度押すと、最初の状態に戻します':'この題を最初からやり直す'}</button><p class="mute" style="margin-top:6px">「わかった」「覚えた」などの状態だけ戻ります。日付ごとの記録は残ります。</p>`}
+function qa(){
+  return `<h2>聞いた内容で答える</h2><p class="mute">英文は見ずに、頭の中で答えてから「答えを見る」を押します。迷ったら「1 聞く」に戻って聞き直してもかまいません。</p>`+P.Q.map((q,i)=>{const a=get('q'+i),o=rv.has(i)||a!==null;
   return `<section class="q"><p class="en">${P.Q.length>1?`${i+1}. `:''}${E(q[0])}</p><div class="row">${aud('q'+i)}</div>${o?`<p class="mute">${E(q[1])}</p><div class="ex"><b>Answer</b><p class="en" style="font-size:19px">${E(q[2])}</p><p>${E(q[3])}</p><div class="row">${aud('n'+i)}</div></div>
   <div class="row" style="margin-top:12px"><button data-q="${i}" data-k="1" aria-pressed="${a===1}">わかった</button><button data-q="${i}" data-k="0" aria-pressed="${a===0}">わからなかった</button></div>`:`<button data-r="${i}" class="go">答えを見る</button>`}</section>`}).join('')+
-  `<button data-a="requiz">答えを隠して、もう一度</button>`+next(last?`次へ：${lab(last)}`:'学習の記録を見る')+
-  `<button data-a="reset" style="margin-top:24px">${arm?'もう一度押すと、最初の状態に戻します':'この題を最初からやり直す'}</button><p class="mute" style="margin-top:6px">「わかった」「覚えた」などの状態だけ戻ります。日付ごとの記録は残ります。</p>`}
+  `<button data-a="requiz">答えを隠して、もう一度</button>`+next('次へ：訳す')}
 function trans(){
   const top=`<h2>かたまりごとに、頭から訳す</h2><p class="mute">自動で進みます。<span id="guide">${guide()}</span>追いつけない文は「つまった」を押してください。</p>
   <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1文ずつ</button><button data-a="full" aria-pressed="${full}">全文</button></div>`;
-  if(full)return top+`<div class="row" style="margin-top:16px">${aud('a','全文 ')}</div><div style="margin-top:12px">`+P.S.map((s,i)=>`<div class="sen">${s.g==='S'?'<small class="mute">Situation（問題に書かれている状況）</small>':''}<div class="en">${senEn(s)}</div><div class="row">${aud('s'+i)}</div><button data-j="${i}">訳を見る</button><p hidden>${s.j.map(E).join(' <i>/</i> ')}</p></div>`).join('')+`</div>`+next('次へ：単語');
+  if(full)return top+`<div class="row" style="margin-top:16px">${aud('a','全文 ')}</div><div style="margin-top:12px">`+P.S.map((s,i)=>`<div class="sen">${s.g==='S'?'<small class="mute">Situation（問題に書かれている状況）</small>':''}<div class="en">${senEn(s)}</div><div class="row">${aud('s'+i)}</div><button data-j="${i}">訳を見る</button><p hidden>${s.j.map(E).join(' <i>/</i> ')}</p></div>`).join('')+`</div>`+next('次へ：表現');
   return top+`<div class="row" style="margin-top:12px"><button class="go" data-a="auto" id="pp"></button><button data-a="bad" id="bad"></button><button data-a="back">1つ戻る</button><button data-a="fwd">1つ進む</button></div>
   <p class="mute" style="margin-top:10px">速さ（wpm＝1分間に進む語数）</p><div id="wpm">${WPM.map(v=>`<button data-v="${v}" aria-pressed="${speed===v}">${v}wpm</button>`).join('')}</div>
   <div class="row" style="margin-top:12px"><span class="mute">和訳</span><button data-ja="1" aria-pressed="${ja}">出す</button><button data-ja="0" aria-pressed="${!ja}">出さない</button></div>
   <div id="board"><div class="row" style="justify-content:space-between"><span id="pa"></span><span id="no"></span></div><div id="flow" class="${ja?'':'noja'}"></div></div>
   <div class="row">${aud('s')}<span class="mute">今の文を読み上げます</span></div>
   <div id="chips" aria-label="文を選ぶ"></div>
-  <p class="mute" style="margin-top:8px">赤枠は「つまった」文、色付きは「つまった」を押さずに読み終えた文です。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：単語')}
+  <p class="mute" style="margin-top:8px">赤枠は「つまった」文、色付きは「つまった」を押さずに読み終えた文です。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：表現')}
 /* 自動再生中はボタンを作り直さず、変わった所だけ描く */
 function paint(all){const S=P.S[si];if(!$('flow'))return;
   if(all){$('pa').textContent=S.g==='S'?'Situation（状況）':P.pt===1?'会話':P.pt===2?'文章':'放送文';$('no').textContent=`${si+1} / ${P.S.length} 文`;
@@ -288,11 +301,11 @@ function paint(all){const S=P.S[si];if(!$('flow'))return;
   $('bad').textContent=bad?'つまった（記録済み）':'つまった';$('bad').setAttribute('aria-pressed',bad)}
 function words(){const left=P.V.filter((v,i)=>get('v'+i)!==1).length,v=P.V[vi];
   const s=v&&exam(v);
-  return `<h2>単語・熟語を覚える</h2><p class="mute">残り ${left} / ${P.V.length} 語。「覚えた」にした語は、カードに出なくなります。</p>`+
+  return `<h2>表現（単語・熟語）を覚える</h2><p class="mute">残り ${left} / ${P.V.length} 語。「覚えた」にした語は、カードに出なくなります。</p>`+
   (v?`<button id="card" data-a="flip"><b>${E(v[0])}</b>${flip?`<span>${E(v[1])}</span>${s?`<small>${E(s.join(' '))}</small>`:''}`:'<span style="font-size:16px">意味を思い出してからタップ</span>'}</button>
   <div class="row"><button class="go" data-w="1">覚えた</button><button data-w="0">まだ</button></div><div class="row" style="margin:10px 0 16px">${aud('w')}${flip&&s?aud('x','例文 '):''}</div>`
-  :`<div class="ex" style="margin-block:16px"><b>この題の単語はすべて「覚えた」になりました。</b></div>`)+
-  `<details ${vall?'open':''} id="vl"><summary>一覧で見る・戻す</summary><table><tbody>${P.V.map((v,i)=>`<tr><td class="en">${E(v[0])}</td><td>${E(v[1])}</td><td><button data-t="${i}" aria-pressed="${get('v'+i)===1}">${get('v'+i)===1?'覚えた':'まだ'}</button></td></tr>`).join('')}</tbody></table></details>`+next('次へ：Q&amp;A')}
+  :`<div class="ex" style="margin-block:16px"><b>この題の表現はすべて「覚えた」になりました。</b></div>`)+
+  `<details ${vall?'open':''} id="vl"><summary>一覧で見る・戻す</summary><table><tbody>${P.V.map((v,i)=>`<tr><td class="en">${E(v[0])}</td><td>${E(v[1])}</td><td><button data-t="${i}" aria-pressed="${get('v'+i)===1}">${get('v'+i)===1?'覚えた':'まだ'}</button></td></tr>`).join('')}</tbody></table></details>`+next('次へ：聞き直す')}
 /* 文の前後の間も含めて、1題を通した平均が speed（wpm）になるように、1語あたりの時間を題ごとに決める */
 const nw=e=>e.split(/\s+/).length;let pace={},due=0;
 function tempo(){if(pace.p===P&&pace.v===speed)return pace;
@@ -317,14 +330,14 @@ const A={fwd(){stop();if(ci===P.S[si].e.length-1)ci++;fwd();paint()},back(){stop
   ng(){ng=!ng;if(ng)start(stuck()[0]);else paint(1)},
   flip(){flip=!flip;draw()},requiz(){rv.clear();P.Q.forEach((q,i)=>put('q'+i,null));draw();scrollTo(0,0)},
   mark(){const k=P.n+'d'+step,on=dget(today(),k);dput(k,on?null:1);relog(P.n);stop();draw()},
-  next(){if(step<LAST)go(P.n,step+1);else{const n=D[D.indexOf(P)+1];n?go(n.n,0):A.hist()}},
+  next(){if(step!==4)go(P.n,ORD[nth(step)]);else{const n=D[D.indexOf(P)+1];n?go(n.n,3):A.hist()}},
   all(){nav('#list')},
   hist(){nav('#history')},
-  reset(){if(!arm){arm=true;draw();return}for(const k in kv['p'+P.n]||{})put(k,null);go(P.n,0)}};
+  reset(){if(!arm){arm=true;draw();return}for(const k in kv['p'+P.n]||{})put(k,null);go(P.n,3)}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(!b){if(e.target.closest('#board')){hush();toggle()}return}
   const d=b.dataset;if(d.y){say(d.y,d.f);return}if(!(d.a==='bad'||d.ja||d.v||d.j))hush();
-  if(d.p)go(+d.p,0);else if(d.s)go(P.n,+d.s);else if(d.a)A[d.a]();
+  if(d.p)go(+d.p,3);else if(d.s)go(P.n,+d.s);else if(d.a)A[d.a]();
   else if(d.r){rv.add(+d.r);draw()}
   else if(d.q){const i=+d.q,k=+d.k;put('q'+i,k);dput(P.n+'q'+i,k?null:0);draw()}
   else if(d.lf){lf=+d.lf;draw()}
