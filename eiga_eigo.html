@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>映画みたいな英会話</title>
+<link rel="apple-touch-icon" href="eiga_eigo-icon.png">
+<script>window.SYNC_APP={"app": "eiga_eigo", "kind": "keys", "keys": ["eiga-eigo-kid-v1", "eiga-eigo-log-v1"]};</script>
+<script src="sync.js?v=2"></script>
+
+<meta name="claude:search" content="くだけた英会話を、声の重なりや割り込みもそのまま聞いて、かたまりごとに文頭から訳す練習ページ。友達同士、会議、法廷、交渉、ディベートなどの場面を、聞く・問題・訳す・表現・聞き直すの5つの手順で進め、日付ごとに記録する。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10131d);--ink:light-dark(#141a2e,#eceef6);--mute:light-dark(#555d75,#a8aec4);--line:light-dark(#d3d7e4,#343b54);--blue:light-dark(#1c3f9f,#1b3277);--link:light-dark(#1c3f9f,#a9bdff);--soft:light-dark(#ecf0fc,#1a2138);--red:light-dark(#d42a1f,#ff7a6e);--redbg:light-dark(#d42a1f,#b92a20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+.w{max-width:1000px;margin:auto;padding-inline:max(16px,3vw)}
+h1,h2,p{margin:0}h2{font-size:26px;line-height:1.3;font-weight:900}
+.en{font-family:Literata,Georgia,serif;font-weight:500}
+button{font-family:inherit;font-size:16px;font-weight:700;line-height:1.3;min-height:44px;padding:8px 18px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--redbg);border-color:var(--redbg);color:#fff}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mute{color:var(--mute);font-size:15px}
+summary{cursor:pointer;min-height:44px;padding-block:10px;font-weight:700;color:var(--link)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;padding-block:20px 0}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.2;font-weight:900}
+.head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.head button{background:transparent;color:#fff;border-color:#ffffff80}.head button[aria-pressed=true]{background:#fff;color:#1c3f9f;border-color:#fff}
+#picks{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding-bottom:16px}header .head{padding-bottom:16px}
+#picks button,.head button{background:transparent;color:#fff;border-color:#ffffff80;padding-inline:14px}#picks p{text-align:center;line-height:1.35;font-weight:700}#picks p span{display:block;font-size:18px}#picks button:disabled{opacity:.4}
+.head button[aria-pressed=true]{background:#fff;color:#1c3f9f}
+#steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:20px 0 0;padding:0;gap:6px}
+#steps button{width:100%;height:100%;padding:10px 4px;font-size:16px;text-align:center}
+#steps small{display:block;font-size:13px;font-weight:400;margin-top:2px}
+#steps em{display:block;font-style:normal;font-size:13px;font-weight:400;color:var(--mute)}#steps .done em{color:var(--red);font-weight:700}#steps [aria-pressed=true] em{color:#fff}
+#steps .app{border-style:dashed;border-color:var(--link)}
+main{padding-block:24px 56px}
+</style>
+<header><div class="w"><div class="head"><h1>映画みたいな英会話</h1><div class="row"><button id="all" data-a="all">会話一覧</button><button id="hist" data-a="hist">学習の記録</button></div></div><nav id="picks" aria-label="前後の会話へ移る"></nav></div></header>
+<div class="w"><ol id="steps" aria-label="学習の順番"></ol></div>
+<style>
+#board{background:var(--blue);color:#fff;border-radius:12px;padding:20px clamp(14px,3vw,30px) 24px;margin-block:16px;min-height:250px;cursor:pointer}
+#wpm{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-top:4px;max-width:400px}#wpm button{padding-inline:4px}
+.vo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:15px}.vo select{min-height:44px;max-width:100%;padding:6px 10px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px}
+.au{border-color:var(--link)}.q .au{display:inline-block;width:auto;margin:0 0 6px;font:700 16px/1.3 inherit;font-family:inherit}.au[aria-pressed=true]{background:var(--blue);color:#fff}
+#flow{display:flex;flex-wrap:wrap;gap:16px 0;margin-top:14px}
+.u{padding-right:12px;max-width:100%;display:grid;grid-template-columns:auto minmax(0,auto)}.u b,.u span{grid-column:2}
+.u+.u::before{content:"/";color:#ff9c92;font:600 25px/1.35 Literata,Georgia,serif;grid-row:1/3;margin-right:12px}
+.u b{display:block;overflow:hidden;font:500 22px/1.45 Literata,Georgia,serif}
+.u span{display:block;overflow:hidden;font-size:16px;line-height:1.5;color:#dbe4ff}
+.u.now b{text-decoration:underline;text-decoration-color:#ff9c92;text-decoration-thickness:3px;text-underline-offset:6px}
+.noja .u span{display:none}.noja .u+.u::before{grid-row:1}
+.u:not(.now){visibility:hidden}.u+.u::before{visibility:hidden}
+.u.now span{animation:ja 1ms linear var(--d,0ms) backwards!important}@keyframes ja{from{opacity:0}}
+.who{font:700 14px/1.4 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;color:var(--link)}#board #pa{font-weight:700;font-size:18px}#card small .who{color:inherit}.memo{background:var(--soft);border-radius:8px;padding:10px 14px;margin-bottom:12px}.kind{display:block;font:400 13px/1.4 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;color:var(--mute)}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+#chips button{min-width:44px;padding:4px}
+#chips .ok{background:var(--soft);border-color:var(--link)}#chips .ng{border-color:var(--red);color:var(--red);border-width:2.5px}
+#chips [aria-pressed=true]{background:var(--blue);color:#fff}
+.sen{padding-block:14px;border-top:1px solid var(--line)}
+.sen .en{font-size:19px;line-height:1.6}.sen i{color:var(--red);font-style:normal;font-weight:700}
+.sen button{margin-top:6px}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;margin:0 0 12px;font-size:15px}
+.q{padding-block:20px;border-top:1px solid var(--line)}.q:first-of-type{border:0}
+.q>p.en{font-size:20px;line-height:1.5;margin-bottom:12px}
+.q button{display:block;width:100%;text-align:left;margin-top:8px;font:500 17px/1.45 Literata,Georgia,serif}
+.q button.right{background:var(--blue);border-color:var(--blue);color:#fff}
+.q button.wrong{border-color:var(--red);color:var(--red);border-width:2.5px}
+.q button:disabled{cursor:default}
+.ex{background:var(--soft);border-radius:8px;padding:12px 16px;margin-top:12px}
+#card{display:block;width:100%;min-height:230px;background:var(--blue);color:#fff;border:0;border-radius:12px;padding:24px;margin-block:16px;text-align:center}
+#card b{display:block;font:600 clamp(26px,5vw,38px)/1.3 Literata,Georgia,serif}
+#card span{display:block;font-size:22px;margin-top:10px}#card small{display:block;font:500 16px/1.6 Literata,Georgia,serif;margin-top:14px;color:#dbe4ff}
+table{width:100%;border-collapse:collapse}td{padding:10px 8px 10px 0;border-top:1px solid var(--line);vertical-align:top}td:last-child{text-align:right;width:92px}
+.do{font-size:18px;padding-left:1.4em;margin:16px 0}.do li{margin-bottom:8px}
+.next{margin-top:28px;padding-top:20px;border-top:3px solid var(--blue)}
+.next h3,.day h3{margin:0;font-size:19px}.next>*+*{margin-top:12px}
+#gate input{display:block;width:100%;max-width:460px;min-height:48px;margin:4px 0 12px;padding:8px 12px;font-size:18px;color:var(--ink);background:var(--bg);border:1.5px solid var(--mute);border-radius:8px}#pwmsg{margin-top:12px;font-weight:700;color:var(--red)}
+textarea{display:block;width:100%;min-height:76px;margin-top:4px;padding:10px 12px;font:16px/1.6 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0 28px}
+#cal span{text-align:center;font-size:14px;color:var(--mute)}
+#cal button{padding:6px 0;min-height:58px;line-height:1.25}#cal button small{display:block;font-size:13px;font-weight:400;min-height:17px}
+#cal .has{background:var(--soft);border-color:var(--link)}#cal .today{border-color:var(--red);border-width:2.5px}#cal [aria-pressed=true]{background:var(--blue);color:#fff}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin-top:18px}
+#list button{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:10px 12px}#list .en{font-size:16px}#list small{font-size:13px;font-weight:400;color:var(--mute);text-align:right;line-height:1.35}#list small b{color:var(--red);display:block}
+.day{padding-block:20px;border-top:1px solid var(--line)}
+.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-block:12px}.five button{padding:8px 2px;font-size:15px}.five small{display:block;font-size:13px;font-weight:400}
+.day dl{margin:0}.day dt{font-weight:700;margin-top:12px}.day dd{margin:4px 0 0;padding-left:14px;border-left:1px solid var(--line);white-space:pre-wrap}.day i{color:var(--red);font-style:normal;font-weight:700}
+</style>
+<main class="w" id="main"><p id="load">会話を読み込んでいます</p>
+<form id="gate" hidden><h2>合言葉を入れてください</h2><p style="margin:8px 0 14px">この端末で最初の1回だけ必要です。わからないときは、おうちの人に聞いてください。</p>
+<label for="pw">合言葉</label><input id="pw" type="text" class="en" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="go" id="pwgo">開く</button><p id="pwmsg" role="status"></p></form></main>
+<script type="text/plain" id="DATA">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</script>
+<script>
+(async()=>{
+/* 会話データは暗号化してある（PBKDF2→AES-GCM、中身は deflate した JSON）。k=場面 S=セリフ {w:話す人,e:英語,j:訳,s:言い方のメモ} V=表現 Q=問題 */
+const PK='eiken-chobun-key',SALT="xsIF0KL7snSv++HIirHJWA==",ITER=600000,el=i=>document.getElementById(i);
+const un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const BOX=un(el('DATA').textContent.trim());
+let CK;
+async function open_(k){const key=CK=await crypto.subtle.importKey('raw',k,'AES-GCM',false,['decrypt']);
+  const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:BOX.slice(0,12)},key,BOX.slice(12));
+  return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}
+async function derive(p){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(SALT),iterations:ITER},m,256))}
+async function load(){let k=null;try{k=localStorage.getItem(PK)}catch(e){}
+  if(k)try{return await open_(un(k))}catch(e){}
+  el('load').hidden=true;el('gate').hidden=false;
+  return new Promise(res=>{el('gate').onsubmit=async e=>{e.preventDefault();const p=el('pw').value.toLowerCase().trim().split(/[\s\-・、,]+/).join(' ');if(!p)return;
+    el('pwgo').disabled=true;el('pwmsg').textContent='確かめています';
+    try{const b=await derive(p),d=await open_(b);try{localStorage.setItem(PK,btoa(String.fromCharCode(...b)))}catch(x){}res(d)}
+    catch(x){el('pwmsg').textContent='合言葉が違います。つづりを確かめてください。';el('pwgo').disabled=false}}})}
+let D;try{D=await load()}catch(e){document.getElementById('load').textContent='会話を開けませんでした。アプリを閉じて、開き直してください。';return}
+const $=i=>document.getElementById(i),main=$('main');
+const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const STEPS=[['聞く','文字なし'],['問題','4問'],['訳す','順番に'],['表現','カード'],['聞き直す','文字なし']];
+/* 記録: 題ごと・日ごとに {key:[値,更新時刻]}。クラウドへの送信は sync.js が行う */
+const KEY='eiga-eigo-kid-v1',LOG='eiga-eigo-log-v1';let kv={};
+try{kv=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const get=(k,n=P.n)=>kv['p'+n]?.[k]?.[0]??null;
+let late=0;
+const local=()=>{clearTimeout(late);late=0;try{localStorage.setItem(KEY,JSON.stringify(kv))}catch(e){}};
+/* 自動再生で読み進めた分は、送信が増えすぎないよう、まとめて保存する */
+const flush=()=>{if(late)local()};
+function putId(id,k,v){(kv[id]??={})[k]=[v,Date.now()];if(k==='cur'||(v===1&&/^s\d+$/.test(k))){if(!late)late=setTimeout(local,20000)}else local()}
+addEventListener('visibilitychange',()=>{if(document.hidden)flush()},true);addEventListener('pagehide',flush);
+const put=(k,v,n=P.n)=>putId('p'+n,k,v);
+/* 日ごとの記録のキー: 題番号 + d手順=完了 / q設問=誤答の選択肢 / s文=つまった / w語=まだ / m手順=メモ */
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>ymd(new Date());
+const dget=(day,k)=>kv['d'+day]?.[k]?.[0]??null,dput=(k,v,day=today())=>putId('d'+day,k,v);
+const jd=day=>{const [y,m,d]=day.split('-').map(Number);return `${m}月${d}日（${'日月火水木金土'[new Date(y,m-1,d).getDay()]}）`};
+/* 毎日の目標用の記録（kiroku.js の kind:yaku）。5つの手順がそろった日を s:'0'（1題達成）、
+   まだそろっていない日を s:'1' とする。達成したあとは、また5つそろうと次の1題になる */
+function relog(n){let log;try{log=JSON.parse(localStorage.getItem(LOG))||{}}catch(e){log={}}
+  for(const k in log)if(log[k].id==='p'+n)delete log[k];
+  let set=new Set();for(const d of days()){const v=kv['d'+d],st=[0,1,2,3,4].filter(i=>v[n+'d'+i]?.[0]);if(!st.length)continue;
+    st.forEach(i=>set.add(i));let t=Math.max(...st.map(i=>v[n+'d'+i][1]));if(ymd(new Date(t))!==d){const [y,m,q]=d.split('-').map(Number);t=new Date(y,m-1,q,12).getTime()}
+    const all=set.size===5;log[d+'|p'+n]={t,id:'p'+n,m:'c',s:all?'0':'1'};if(all)set=new Set()}
+  try{localStorage.setItem(LOG,JSON.stringify(log))}catch(e){}}
+
+let P=D[0],step=0,si=0,ci=0,run=null,full=false,ng=false,vi=0,flip=false,vall=false,speed=130,arm=false,bad=false,hist=false,list=false,lf=0,hd=today(),hm=hd.slice(0,7);
+/* 速さは wpm（1分間に進む語数）。以前の設定 180・240・320 は、実際の速さが近い数字に読みかえる */
+const WPM=[90,110,130,150,170,190,210];try{const v=+localStorage.getItem('eiga-eigo-wpm');speed=WPM.includes(v)?v:{180:150,240:190,320:190}[v]||130}catch(e){}
+/* 和訳を英語の下に出すか（1文ずつの画面だけ）。端末ごとに覚える */
+let ja=true;try{ja=localStorage.getItem('eiga-eigo-ja')!=='0'}catch(e){}
+const guide=()=>ja?'英語が出たら、訳が出る前に頭の中で意味を取ります。':'英語だけが出ます。頭の中で意味を取り、確かめたいときは和訳を「出す」にします。';
+const stop=()=>{clearTimeout(run);run=null};
+const rest=()=>{stop();flush()};
+function route(){hush();flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
+  if(hist){stop();hd=today();hm=hd.slice(0,7);draw();return}
+  const m=/^#p(\d+)-s(\d)$/.exec(location.hash);stop();
+  P=D.find(p=>p.n==m?.[1])||recent();step=m?Math.min(4,Math.max(0,m[2]-1)):0;
+  si=Math.min(get('cur')||0,P.S.length-1);ci=0;ng=full=flip=vall=arm=false;vi=firstCard(0);bad=false;draw();if(step===2)play()}
+/* 最後に練習した題 */
+const recent=()=>{let b=D[0],t=0;for(const p of D)for(const v of Object.values(kv['p'+p.n]||{}))if(v[1]>t){t=v[1];b=p}return b};
+/* 話す人の名前と場面 */
+const who=s=>`<b class="who">${E(s.w)}</b> `;
+/* 画面の移動では「戻る」の履歴を増やさない（1回戻ればトップに戻れるように） */
+/* 予備の声（音声ファイルを読み込めないときだけ使う）：Samantha（アメリカ英語）を使う。端末になければ Moira、Karen、Tessa の順。4つともなければ、ほかの英語の声から質の高いものを選ぶ。
+   自分で選んだ声は端末ごとに覚える（全アプリ共通） */
+const VK='study-voice2',VOK=[/samantha/i,/moira/i,/karen/i,/tessa/i,/trinoids|トリノイド/i],VNG=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|whisper|wobble|zarvox|fred|junior|kathy|ralph|deranged|hysterical|princess|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|eloquence|espeak/i;
+const vno=v=>{const i=VOK.findIndex(r=>r.test(v.name+' '+v.voiceURI));return i<0?9:i};
+const vsc=v=>{const n=v.name+' '+v.voiceURI;return(/premium|プレミアム/i.test(n)?60:/enhanced|拡張/i.test(n)?50:/samantha|natural|neural|google|microsoft/i.test(n)?30:0)+(/^en[-_]US/i.test(v.lang)?10:0)};
+const vall_=()=>{try{const L=speechSynthesis.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)),A=L.filter(v=>vno(v)<4);
+  return A.length?L.filter(v=>vno(v)<9).sort((a,b)=>vno(a)-vno(b)||vsc(b)-vsc(a)):L.filter(v=>!VNG.test(v.name+' '+v.voiceURI)&&vno(v)===9).sort((a,b)=>vsc(b)-vsc(a))}catch(e){return []}};
+const vsaved=()=>{try{return localStorage.getItem(VK)||''}catch(e){return ''}};
+const vpick=()=>{const L=vall_(),s=vsaved();return L.find(v=>v.voiceURI===s)||L[0]||null};
+const voiced=(t,r)=>{const u=new SpeechSynthesisUtterance(t),v=vpick();u.lang=v?v.lang.replace('_','-'):'en-US';if(v)u.voice=v;u.rate=r;u.volume=.8;return u};
+const vsel=()=>`<div class="vo"><label for="vs">読み上げの声</label><select id="vs">${vopt()}</select><button data-vt="1">声を試す</button></div>`;
+const vopt=()=>{return vall_().map(v=>`<option value="${E(v.voiceURI)}" ${v===vpick()?'selected':''}>${E(v.name)}（${E(v.lang.slice(3))}）</option>`).join('')};
+try{speechSynthesis.addEventListener?.('voiceschanged',()=>{const e=document.getElementById('vs');if(e&&document.activeElement!==e)e.innerHTML=vopt()});speechSynthesis.getVoices()}catch(e){}
+const vtest=()=>{try{const w=speechSynthesis.speaking||speechSynthesis.pending,f=()=>speechSynthesis.speak(voiced('Hello. This is the voice you will hear.',1));if(w){speechSynthesis.cancel();setTimeout(f,80)}else f()}catch(e){}};
+document.addEventListener('change',e=>{if(e.target.id==='vs'){try{localStorage.setItem(VK,e.target.value)}catch(x){}vtest()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-vt]')){e.stopImmediatePropagation();vtest()}},true);
+const SY=window.speechSynthesis,AF=[[1,'聞く'],[.8,'ゆっくり']];let au=null,uq=[];
+const aud=(y,h='')=>AF.map(([f,t])=>`<button class="au" data-y="${y}" data-f="${f}" data-h="${h}">${h+t}</button>`).join('');
+const exam=v=>P.S.find(s=>s.e.join(' ').toLowerCase().includes(v[0].toLowerCase()))?.e;
+const sp=e=>e.join(' ');
+function lines(y){const i=+y.slice(1),k=y[0];return k==='s'?[sp(P.S[y==='s'?si:i].e)]:k==='a'?P.S.map(s=>sp(s.e)):k==='w'?[P.V[vi][0]]:k==='x'?[sp(exam(P.V[vi]))]:[P.Q[i].q]}
+/* 音声：あらかじめ作った自然な声（eiga_eigo_a.bin）。f=声の重なりを入れた会話全体、s番号=1セリフ、q番号=問題、v番号=表現。題ごとに英文データと同じ鍵で暗号化してあり、
+   開いた題の分だけ読み込む。AI={題:[ファイル,位置,長さ]}。y=読む所 f=速さ。同じボタンをもう一度押すと止まる */
+const AI={"1":["a",0,597499],"2":["a",597499,700192],"3":["a",1297691,640048],"4":["a",1937739,684380],"5":["a",2622119,617369],"6":["a",3239488,659445],"7":["a",3898933,493390],"8":["a",4392323,676929]};
+const CUT=.28,AB=new Map(),AE=new Audio(),HUSH='data:audio/wav;base64,'+btoa('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0'+'\x80'.repeat(800));AE.preservesPitch=AE.webkitPreservesPitch=true;
+function clips(n){let c=AB.get(n);if(c)return c.p;c={m:null};
+  c.p=(async()=>{const [f,o,l]=AI[n],r=await fetch(`eiga_eigo_${f}.bin`,{headers:{Range:`bytes=${o}-${o+l-1}`},cache:'no-store'});if(!r.ok)throw 0;
+    let b=await r.arrayBuffer();if(r.status===200)b=b.slice(o,o+l);
+    const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK,b.slice(12)),h=new DataView(z).getUint32(0,true),ix=JSON.parse(new TextDecoder().decode(new Uint8Array(z,4,h))),m={};
+    for(const k in ix)m[k]=URL.createObjectURL(new Blob([new Uint8Array(z,4+h+ix[k][0],ix[k][1])],{type:'audio/mpeg'}));return c.m=m})();
+  c.p.catch(()=>{if(AB.get(n)===c)AB.delete(n)});AB.set(n,c);
+  for(const [k,v] of AB)if(AB.size>4&&k!==n){AB.delete(k);if(v.m)Object.values(v.m).forEach(u=>URL.revokeObjectURL(u))}
+  return c.p}
+function keys(y){const i=y.slice(1),k=y[0];if(y==='s')return ['s'+si];if(k==='a')return ['f'];if(k==='w')return ['v'+vi];if(k!=='x')return [k+i];return ['s'+P.S.findIndex(s=>s.e===exam(P.V[vi]))]}
+function lamp(){document.querySelectorAll('.au').forEach(b=>{const on=!!au&&au.y===b.dataset.y&&au.f===b.dataset.f;b.setAttribute('aria-pressed',on);b.textContent=on?(au.w?'読み込み中':au.sp?'止める（端末の声）':'止める'):b.dataset.h+AF.find(a=>a[0]==b.dataset.f)[1]})}
+function hush(){if(!au)return;const sp=au.sp;au=null;uq=[];AE.onended=AE.onerror=null;AE.pause();if(sp)SY.cancel();lamp()}
+function say(y,f){const same=au&&au.y===y&&au.f===f;hush();if(same)return;if(run){rest();paint()}
+  const me=au={y,f},K=keys(y),L=lines(y),m=AB.get(P.n)?.m,on=()=>au===me,end=()=>{if(on())hush()};
+  const spare=()=>{if(!on())return;AE.onended=AE.onerror=null;if(!SY){end();return}me.w=false;me.sp=true;lamp();uq=L.map((t,i)=>{const u=voiced(t,+f);u.onerror=end;if(i===L.length-1)u.onend=end;return u});uq.forEach(u=>SY.speak(u))};
+  const go_=(m,i)=>{if(!on())return;me.w=false;lamp();const nx=()=>i+1<K.length?go_(m,i+1):end(),up=()=>{if(AE.ended)nx()};AE.onended=up;AE.onerror=spare;AE.src=m[K[i]];AE.defaultPlaybackRate=AE.playbackRate=+f;AE.play().catch(e=>{if(on()&&e.name!=='AbortError')spare()});
+    /* 文の終わりの無音を CUT 秒だけ早く切り上げて次の文へ移る */
+    if(i+1<K.length){const t=setInterval(()=>{if(!on()||AE.onended!==up)clearInterval(t);else if(AE.currentTime>.2&&AE.duration-AE.currentTime<CUT){clearInterval(t);nx()}},20)}};
+  if(m){go_(m,0);return}
+  /* 読み込みを待つ間に、押した操作のうちに無音を鳴らしておく（iPhoneで、あとから音を出せるように） */
+  me.w=true;lamp();AE.src=HUSH;AE.play().catch(()=>{});clips(P.n).then(m=>go_(m,0),spare)}
+const nav=h=>{window.history.replaceState(null,'',h);route();scrollTo(0,0)};
+const go=(n,s)=>nav(`#p${n}-s${s+1}`);
+const firstCard=from=>{for(let k=0;k<P.V.length;k++){const i=(from+k)%P.V.length;if(get('v'+i)!==1)return i}return -1};
+const senEn=s=>s.e.map(E).join(' <i>/</i> ');
+const stuck=()=>P.S.map((s,i)=>i).filter(i=>get('s'+i)===0);
+
+function draw(){hush();
+  const i=D.indexOf(P);$('picks').hidden=hist||list;$('all').setAttribute('aria-pressed',list);
+  $('picks').innerHTML=`<button data-p="${P.n-1}" ${i?'':'disabled'}>前の題</button><p>第${P.n}題　${E(P.k)}<span class="en">${E(P.t)}</span></p><button data-p="${P.n+1}" ${D[i+1]?'':'disabled'}>次の題</button>`;
+  $('hist').setAttribute('aria-pressed',hist);$('steps').hidden=hist||list;
+  if(hist||list){main.innerHTML=hist?history():listing();return}
+  $('steps').innerHTML=STEPS.map((s,i)=>{const l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${t?'done':''}" aria-pressed="${i===step}">${i+1} ${s[0]}<small>${s[1]}</small><em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
+  main.innerHTML=[listen,quiz,trans,words,again][step]();clips(P.n).catch(()=>{});if(step===2&&!full)paint(1);
+}
+const days=()=>Object.keys(kv).filter(k=>k[0]==='d').map(k=>k.slice(1)).sort();
+const lastDone=(n,s)=>days().filter(d=>dget(d,n+'d'+s)).pop();
+/* その日の記録を {題番号:{d:[],q:[],s:[],w:[],m:[]}} に分ける */
+function parse(day){const o={};for(const k in kv['d'+day]||{}){const m=/^(\d+)([dqswm])(\d+)$/.exec(k);if(m&&dget(day,k)!==null)((o[m[1]]??={d:[],q:[],s:[],w:[],m:[]})[m[2]]).push(+m[3])}
+  for(const n in o)for(const c in o[n])o[n][c].sort((a,b)=>a-b);return o}
+const hits=(day,n,c)=>parse(day)[n]?.[c]||[];
+function listing(){const L={};for(const d of days()){const o=parse(d);for(const n in o){const x=L[n]??={s:new Set(),d:''};o[n].d.forEach(i=>x.s.add(i));if(o[n].d.length)x.d=d}}
+  const c=p=>L[p.n]?.s.size||0,F=[['すべて',()=>1],['完了',p=>c(p)===5],['途中',p=>c(p)<5&&L[p.n]],['まだ',p=>!L[p.n]]],ps=D.filter(F[lf][1]);
+  return `<h2>会話一覧</h2><p class="mute">「3/5 済」は、5つの手順のうち一度でも完了にした数です。</p>
+  <div class="row" style="margin-top:14px">${F.map((f,i)=>`<button data-lf="${i}" aria-pressed="${i===lf}">${f[0]} ${D.filter(f[1]).length}</button>`).join('')}</div>
+  <div id="list">${ps.map(p=>`<button data-p="${p.n}"><span>${p.n}</span><span class="en">${E(p.t)}<i class="kind" style="font-style:normal">${E(p.k)}</i></span><small>${c(p)?`<b>${c(p)}/5 済</b>${L[p.n].d.slice(5).replace('-','/').replace(/^0/,'')}`:L[p.n]?'途中':''}</small></button>`).join('')||'<p>当てはまる会話はありません。</p>'}</div>`}
+function trouble(){const d=today(),c=[0,'q','s','w'][step];if(!c)return '';const h=hits(d,P.n,c);
+  return `今日つまずいた${['','問題','セリフ','表現'][step]}：`+(h.length?h.map(i=>c==='w'?E(P.V[i]?.[0]):i+1).join('、'):'なし')}
+const next=label=>{const d=today(),on=dget(d,P.n+'d'+step),t=trouble();return `<section class="next"><h3>${jd(d)}の記録</h3>
+  ${t?`<p id="tr">${t}</p>`:''}<label for="memo">つまずいた所のメモ${t?'（任意）':''}</label><textarea id="memo" data-day="${d}" data-k="${P.n}m${step}" placeholder="${step===0||step===4?'例：3番目の gonna get が聞き取れなかった':''}">${E(dget(d,P.n+'m'+step)||'')}</textarea>
+  <div class="row"><button class="${on?'':'go'}" data-a="mark" aria-pressed="${!!on}">${on?'完了（押すと取り消し）':'この手順を完了にする'}</button><button data-a="next">${label}</button></div></section>`};
+function history(){const [y,m]=hm.split('-').map(Number),f=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate(),t=today();
+  const o=parse(hd),ps=D.filter(p=>o[p.n]);
+  return `<h2>学習の記録</h2><p class="mute">日付を選ぶと、その日の内容が下に出ます。数字は完了にした手順の数です。</p>
+  <div class="row" style="margin-top:16px;justify-content:space-between"><button data-mo="-1">前の月</button><b>${y}年${m}月</b><button data-mo="1">次の月</button></div>
+  <div id="cal">${[...'日月火水木金土'].map(c=>`<span>${c}</span>`).join('')}${'<i></i>'.repeat(f)}${Array.from({length:n},(_,i)=>{const d=hm+'-'+String(i+1).padStart(2,'0'),x=Object.values(parse(d)),c=x.reduce((a,v)=>a+v.d.length,0),a=x.length;return `<button data-day="${d}" class="${a?'has':''} ${d===t?'today':''}" aria-pressed="${d===hd}">${i+1}<small>${c?c+' 済':a?'途中':''}</small></button>`}).join('')}</div>
+  <h2>${jd(hd)}</h2>`+(ps.length?ps.map(p=>dayOf(p)).join(''):`<p style="margin-top:8px">この日の記録はありません。</p>`)}
+function dayOf(p){const g=k=>dget(hd,p.n+k),L=[];
+  STEPS.forEach((s,i)=>{let h='';
+    if(i===1)h=hits(hd,p.n,'q').map(k=>{const q=p.Q[k];return `<dd><span class="en">${k+1}. ${E(q.q)}</span><br>選んだ答え：<span class="en">${E(q.o[g('q'+k)])}</span><br>正解：<span class="en">${E(q.o[q.a])}</span></dd>`}).join('');
+    if(i===2)h=hits(hd,p.n,'s').map(k=>`<dd class="en">${k+1}. ${senEn(p.S[k])}</dd>`).join('');
+    if(i===3)h=hits(hd,p.n,'w').map(k=>`<dd><span class="en">${E(p.V[k][0])}</span>　${E(p.V[k][1])}</dd>`).join('');
+    const m=g('m'+i);if(m)h+=`<dd>メモ：${E(m)}</dd>`;
+    if(h)L.push(`<dt>${i+1} ${s[0]}でつまずいた所</dt>${h}`)});
+  return `<section class="day"><div class="head"><h3>第${p.n}題 <span class="en">${E(p.t)}</span></h3><button data-p="${p.n}" style="color:var(--ink);border-color:var(--line)">この題を開く</button></div>
+  <div class="five">${STEPS.map((s,i)=>`<button data-hk="${p.n}d${i}" aria-pressed="${!!g('d'+i)}">${i+1} ${s[0]}<small>${g('d'+i)?'完了':'未完了'}</small></button>`).join('')}</div>
+  ${L.length?`<dl>${L.join('')}</dl>`:'<p class="mute">つまずいた所の記録はありません。</p>'}</section>`}
+const listen=()=>`<h2>英文を見ずに、通しで聞く</h2>
+<ol class="do"><li>場面は「${E(P.k)}」。話すのは ${[...new Set(P.S.map(s=>s.w))].map(E).join('、')}</li><li>止めずに2〜3回聞き、誰が何でもめているのか、大筋だけつかむ</li><li>声が重なる所や速い所は、聞き取れなくても気にせず次へ進む</li></ol><div class="row" style="margin:4px 0 8px">${aud('a','会話 ')}</div>${next('次へ：問題')}`;
+function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">英文は見ずに選びます。迷ったら「1 聞く」に戻って聞き直してもかまいません。解説は選んだあとに出ます。</p>`+P.Q.map((q,i)=>{const a=get('q'+i);
+  return `<section class="q"><p class="en">${i+1}. ${E(q.q)}</p><div class="row">${aud('q'+i)}</div>${q.o.map((o,k)=>`<button data-q="${i}" data-k="${k}" ${a!==null?'disabled':''} class="${a===null?'':k===q.a?'right':k===a?'wrong':''}">${k+1}. ${E(o)}</button>`).join('')}
+  ${a!==null?`<div class="ex"><b>${a===q.a?'正解':'不正解。正解は '+(q.a+1)}</b><p>${E(q.x)}</p><p class="en">${E(q.r)}</p></div>`:''}</section>`}).join('')+
+  `<button data-a="requiz">問題を解き直す</button>`+next('次へ：訳す')}
+function trans(){
+  const top=`<h2>かたまりごとに、頭から訳す</h2><p class="mute">自動で進みます。<span id="guide">${guide()}</span>追いつけないセリフは「つまった」を押してください。</p>
+  <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1セリフずつ</button><button data-a="full" aria-pressed="${full}">全部</button></div>`;
+  if(full)return top+`<div class="row" style="margin-top:16px">${aud('a','会話 ')}</div><div style="margin-top:12px">`+P.S.map((s,i)=>`<div class="sen"><div class="en">${who(s)}${senEn(s)}</div><div class="row">${aud('s'+i)}</div><button data-j="${i}">訳を見る</button><p hidden>${s.j.map(E).join(' <i>/</i> ')}<br><span class="mute">${E(s.s)}</span></p></div>`).join('')+`</div>`+
+    `<details><summary>日本語訳をまとめて見る</summary>${P.paras.map(p=>`<p style="margin-bottom:6px">${E(p)}</p>`).join('')}</details>`+next('次へ：表現');
+  return top+`<div class="row" style="margin-top:12px"><button class="go" data-a="auto" id="pp"></button><button data-a="bad" id="bad"></button><button data-a="back">1つ戻る</button><button data-a="fwd">1つ進む</button></div>
+  <p class="mute" style="margin-top:10px">速さ（wpm＝1分間に進む語数）</p><div id="wpm">${WPM.map(v=>`<button data-v="${v}" aria-pressed="${speed===v}">${v}wpm</button>`).join('')}</div>
+  <div class="row" style="margin-top:12px"><span class="mute">和訳</span><button data-ja="1" aria-pressed="${ja}">出す</button><button data-ja="0" aria-pressed="${!ja}">出さない</button></div>
+  <div id="board"><div class="row" style="justify-content:space-between"><span id="pa"></span><span id="no"></span></div><div id="flow" class="${ja?'':'noja'}"></div></div>
+  <div class="row" style="margin-bottom:12px">${aud('s')}<span class="mute">今のセリフを、くだけた話し方のまま読みます</span></div>
+  <details id="str"><summary>言い方のポイントを見る</summary><p class="memo st" style="display:block"></p></details>
+  <div id="chips" aria-label="セリフを選ぶ"></div>
+  <p class="mute" style="margin-top:8px">赤枠は「つまった」セリフ、色付きは「つまった」を押さずに読み終えたセリフです。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：表現')}
+/* 自動再生中はボタンを作り直さず、変わった所だけ描く */
+function paint(all){const S=P.S[si];if(!$('flow'))return;
+  if(all){$('pa').textContent=S.w;$('no').textContent=`${si+1} / ${P.S.length}`;
+    $('flow').innerHTML=S.e.map((e,i)=>`<div class="u"><b>${E(e)}</b><span>${E(S.j[i])}</span></div>`).join('');
+    document.querySelector('#str .st').textContent=S.s;
+    $('chips').innerHTML=P.S.map((s,i)=>{const r=get('s'+i);return `<button data-i="${i}" class="${r===1?'ok':r===0?'ng':''}" aria-pressed="${i===si}" aria-label="${i+1}番目${r===1?' 読み終えた':r===0?' つまった':''}">${i+1}</button>`}).join('');
+    const n=stuck().length;if($('tr'))$('tr').textContent=trouble();$('ngb').innerHTML=n||ng?`<button data-a="ng" aria-pressed="${ng}" style="margin-top:8px">つまったセリフだけ練習（${n}）</button>`:''}
+  /* 今のかたまりだけを見せる。訳は、そのかたまりの時間の半ばで英語の下に出す */
+  const c=Math.min(ci,S.e.length-1);[...$('flow').children].forEach((u,i)=>{if(i===c&&!u.classList.contains('now'))u.style.setProperty('--d',Math.round(wait()/2)+'ms');u.classList.toggle('now',i===c)});
+  $('pp').textContent=run?'一時停止':'自動で進める';$('str').hidden=!!run;
+  $('bad').textContent=bad?'つまった（記録済み）':'つまった';$('bad').setAttribute('aria-pressed',bad)}
+function words(){const left=P.V.filter((v,i)=>get('v'+i)!==1).length,v=P.V[vi];
+  const s=v&&P.S.find(s=>s.e.join(' ').toLowerCase().includes(v[0].toLowerCase()));
+  return `<h2>くだけた表現を覚える</h2><p class="mute">残り ${left} / ${P.V.length} 個。「覚えた」にした表現は、カードに出なくなります。</p>`+
+  (v?`<button id="card" data-a="flip"><b>${E(v[0])}</b>${flip?`<span>${E(v[1])}</span>${s?`<small>${who(s)}${E(s.e.join(' '))}</small>`:''}`:'<span style="font-size:16px">意味を思い出してからタップ</span>'}</button>
+  <div class="row"><button class="go" data-w="1">覚えた</button><button data-w="0">まだ</button></div><div class="row" style="margin:10px 0 16px">${aud('w')}${flip&&s?aud('x','セリフ '):''}</div>`
+  :`<div class="ex" style="margin-block:16px"><b>この題の表現はすべて「覚えた」になりました。</b></div>`)+
+  `<details ${vall?'open':''} id="vl"><summary>一覧で見る・戻す</summary><table><tbody>${P.V.map((v,i)=>`<tr><td class="en">${E(v[0])}</td><td>${E(v[1])}</td><td><button data-t="${i}" aria-pressed="${get('v'+i)===1}">${get('v'+i)===1?'覚えた':'まだ'}</button></td></tr>`).join('')}</tbody></table></details>`+next('次へ：聞き直す')}
+function again(){const b=stuck(),n=D[D.indexOf(P)+1];return `<h2>文字を見ずに、もう一度聞く</h2>
+<ol class="do"><li>${b.length?'下の「つまった」セリフを、聞き取れるまで繰り返し聞く':'つまったセリフはありません。あれば、ここに並びます'}</li><li>会話を通しで聞き、聞こえた順に意味を取る</li><li>あらすじを開き、自分の理解と比べる</li><li>声に出して、会話の速さでまねる</li></ol>
+<div class="row" style="margin:4px 0 8px">${aud('a','会話 ')}</div>
+${b.map(i=>`<div class="sen"><div class="en">${i+1}. ${who(P.S[i])}${senEn(P.S[i])}</div><div class="row">${aud('s'+i)}</div></div>`).join('')}
+<details><summary>あらすじを見る</summary><p>${E(P.gist)}</p></details>
+${next(n?`次へ：第${n.n}題`:'学習の記録を見る')}
+<button data-a="reset" style="margin-top:24px">${arm?'もう一度押すと、最初の状態に戻します':'この題を最初からやり直す'}</button><p class="mute" style="margin-top:6px">解答と「覚えた」などの状態だけ戻ります。日付ごとの記録は残ります。</p>`}
+
+/* 文の前後の間も含めて、1題を通した平均が speed（wpm）になるように、1語あたりの時間を題ごとに決める */
+const nw=e=>e.split(/\s+/).length;let pace={},due=0;
+function tempo(){if(pace.p===P&&pace.v===speed)return pace;
+  const z=Math.min(1,130/speed),a=350*z,b=900*z,min=420*z,W=P.S.flatMap(s=>s.e.map(nw)),T=W.reduce((x,y)=>x+y,0)*60000/speed-P.S.length*(a+b);
+  let lo=0,hi=2000;for(let i=0;i<40;i++){const m=(lo+hi)/2;W.reduce((x,w)=>x+Math.max(min,w*m),0)>T?hi=m:lo=m}
+  return pace={p:P,v:speed,a,b,min,w:lo}}
+function wait(){const t=tempo(),e=P.S[si].e;return ci>=e.length?t.b:Math.max(t.min,nw(e[ci])*t.w)+(ci?0:t.a)}
+/* late_：画面の書きかえなどで遅れた分を、次の待ち時間から引く */
+function play(late_=0){stop();if(step!==2||full)return;const w=Math.max(60,wait()-late_);due=performance.now()+w;run=setTimeout(tick,w);paint()}
+function tick(){run=null;const l=Math.min(200,Math.max(0,performance.now()-due));if(fwd())play(l);else paint()}
+function fwd(){if(ci<P.S[si].e.length){ci++;paint();return true}
+  if(!bad)put('s'+si,1);const b=stuck();let i=si+1;
+  if(ng){if(!b.length){ng=false;paint(1);return false}i=b.find(x=>x>si)??b[0]}
+  if(i>=P.S.length){paint(1);return false}
+  show(i);return true}
+function show(i){si=i;ci=0;bad=false;put('cur',i);paint(1)}
+function start(i){show(i);play()}
+const toggle=()=>{if(run){rest();paint()}else if(ci>=P.S[si].e.length&&si===P.S.length-1&&!ng)start(0);else play()};
+const A={fwd(){stop();if(ci===P.S[si].e.length-1)ci++;fwd();paint()},back(){stop();ci=Math.max(0,Math.min(ci,P.S[si].e.length-1)-1);paint()},bad(){bad=!bad;put('s'+si,bad?0:null);dput(P.n+'s'+si,bad?0:null);paint(1)},
+  auto:toggle,
+  one(){full=false;draw();play()},full(){stop();full=true;draw()},
+  ng(){ng=!ng;if(ng)start(stuck()[0]);else paint(1)},
+  flip(){flip=!flip;draw()},requiz(){P.Q.forEach((q,i)=>put('q'+i,null));draw();scrollTo(0,0)},
+  mark(){const k=P.n+'d'+step,on=dget(today(),k);dput(k,on?null:1);relog(P.n);stop();draw()},
+  next(){if(step<4)go(P.n,step+1);else{const n=D[D.indexOf(P)+1];n?go(n.n,0):A.hist()}},
+  all(){nav('#list')},
+  hist(){nav('#history')},
+  reset(){if(!arm){arm=true;draw();return}for(const k in kv['p'+P.n]||{})put(k,null);go(P.n,0)}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');
+  if(!b){if(e.target.closest('#board')){hush();toggle()}return}
+  const d=b.dataset;if(d.y){say(d.y,d.f);return}if(!(d.a==='bad'||d.ja||d.v||d.j))hush();
+  if(d.p)go(+d.p,0);else if(d.s)go(P.n,+d.s);else if(d.a)A[d.a]();
+  else if(d.q){const i=+d.q,k=+d.k;put('q'+i,k);if(k!==P.Q[i].a)dput(P.n+'q'+i,k);draw()}
+  else if(d.lf){lf=+d.lf;draw()}
+  else if(d.day){hd=d.day;draw()}
+  else if(d.mo){const [y,m]=hm.split('-').map(Number);hm=ymd(new Date(y,m-1+ +d.mo,1)).slice(0,7);draw()}
+  else if(d.hk){dput(d.hk,dget(hd,d.hk)?null:1,hd);relog(parseInt(d.hk));draw()}
+  else if(d.i)start(+d.i);
+  else if(d.ja){ja=d.ja==='1';try{localStorage.setItem('eiga-eigo-ja',d.ja)}catch(e){}$('flow').classList.toggle('noja',!ja);$('guide').textContent=guide();main.querySelectorAll('[data-ja]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.ja==='1')===ja))}
+  else if(d.v){speed=+d.v;try{localStorage.setItem('eiga-eigo-wpm',speed)}catch(e){}main.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===speed));if(run)play()}
+  else if(d.j){const p=b.nextElementSibling;p.hidden=!p.hidden;b.textContent=p.hidden?'訳を見る':'訳を隠す'}
+  else if(d.w){put('v'+vi,+d.w);if(d.w==='0')dput(P.n+'w'+vi,0);vi=firstCard(vi+1);flip=false;draw()}
+  else if(d.t){vall=true;put('v'+d.t,get('v'+d.t)===1?0:1);if(vi<0||get('v'+vi)===1)vi=firstCard(0);draw()}
+  if(!b.isConnected){const k=Object.keys(d)[0],n=k&&document.querySelector(`button[data-${k}="${d[k]}"]`)||main.querySelector('button.go');n?.focus({preventScroll:true})}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='memo')dput(t.dataset.k,t.value.trim()?t.value:null,t.dataset.day)});
+addEventListener('keydown',e=>{if(hist||list||step!==2||full||e.target.closest('textarea')||e.target.closest('button,summary')&&e.key===' ')return;
+  if(e.key===' '){e.preventDefault();hush();toggle()}else if(e.key==='ArrowRight'){e.preventDefault();A.fwd()}else if(e.key==='ArrowLeft'){e.preventDefault();A.back()}});
+document.addEventListener('focusin',e=>{if(e.target.id==='memo'&&run){stop();paint()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();if(document.hidden&&run){rest();paint()}});
+addEventListener('hashchange',route);route();
+})();
+</script>
+</body>
+</html>
