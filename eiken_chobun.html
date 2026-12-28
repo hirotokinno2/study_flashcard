@@ -153,14 +153,15 @@ let P=D[0],step=0,si=0,ci=0,run=null,full=false,ng=false,vi=0,flip=false,vall=fa
 const WPM=[90,110,130,150,170,190,210];try{const v=+localStorage.getItem('eiken-chobun-wpm');speed=WPM.includes(v)?v:{180:150,240:190,320:190}[v]||130}catch(e){}
 /* 和訳を英語の下に出すか（1文ずつの画面だけ）。端末ごとに覚える */
 let ja=true;try{ja=localStorage.getItem('eiken-chobun-ja')!=='0'}catch(e){}
-/* 問題の手順で、問いの英文を出すか（初めは出さない）。答えたあとは、いつも出す */
+/* 問題の手順で、問いの英文を出すか（初めは出さない）。qs=この画面で今答えた問い。その英文だけは、出さない設定でも出す。前に答えた問いは隠す */
+const qs=new Set();
 let qen=false;try{qen=localStorage.getItem('eiken-chobun-qen')==='1'}catch(e){}
-const qtext=(t,i,o,no)=>`<p class="qh" data-o="${o?1:''}" ${o||qen?'hidden':''}><b>問い${no?i+1:''}</b></p><p class="en qe" data-o="${o?1:''}" ${o||qen?'':'hidden'}>${no?`${i+1}. `:''}${E(t)}</p>`;
+const qtext=(t,i,no)=>{const v=qen||qs.has(i);return `<p class="qh" ${v?'hidden':''}><b>問い${no?i+1:''}</b></p><p class="en qe" ${v?'':'hidden'}>${no?`${i+1}. `:''}${E(t)}</p>`};
 const qbar=y=>`<div class="row" style="margin-top:14px"><span class="mute">問いの英文</span><button data-en="1" aria-pressed="${qen}">出す</button><button data-en="0" aria-pressed="${!qen}">出さない</button></div><div class="row" style="margin:12px 0 8px">${aud(y,'全文 ')}</div>`;
 const guide=()=>ja?'英語が出たら、訳が出る前に頭の中で意味を取ります。':'英語だけが出ます。頭の中で意味を取り、確かめたいときは和訳を「出す」にします。';
 const stop=()=>{clearTimeout(run);run=null};
 const rest=()=>{stop();flush()};
-function route(){hush();flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
+function route(){hush();qs.clear();flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
   if(hist){stop();hd=today();hm=hd.slice(0,7);draw();return}
   const m=/^#p(\d+)-s(\d)$/.exec(location.hash);stop();
   P=D.find(p=>p.n==m?.[1])||recent();step=m?Math.min(4,Math.max(0,m[2]-1)):0;
@@ -262,7 +263,7 @@ function dayOf(p){const g=k=>dget(hd,p.n+k),L=[];
 const listen=()=>`<h2>英文を見ずに、通しで聞く</h2>
 <ol class="do"><li>Cut &amp; Loop で <b class="en">${E(P.t)}</b> を開く</li><li>止めずに1〜2回聞き、話の大筋だけつかむ</li><li>聞き取れない所があっても、ここでは気にせず次へ進む</li></ol><div class="row" style="margin:4px 0 8px">${aud('a','全文 ')}</div>${next('次へ：問題')}`;
 function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">本文は見ずに、問いを聞いて選びます。問いの英文と解説は、選んだあとに出ます。</p>${qbar('a')}`+P.Q.map((q,i)=>{const a=get('q'+i);
-  return `<section class="q">${qtext(q.q,i,a!==null,true)}<div class="row">${aud('q'+i)}</div>${q.o.map((o,k)=>`<button data-q="${i}" data-k="${k}" ${a!==null?'disabled':''} class="${a===null?'':k===q.a?'right':k===a?'wrong':''}">${k+1}. ${E(o)}</button>`).join('')}
+  return `<section class="q">${qtext(q.q,i,true)}<div class="row">${aud('q'+i)}</div>${q.o.map((o,k)=>`<button data-q="${i}" data-k="${k}" ${a!==null?'disabled':''} class="${a===null?'':k===q.a?'right':k===a?'wrong':''}">${k+1}. ${E(o)}</button>`).join('')}
   ${a!==null?`<div class="ex"><b>${a===q.a?'正解':'不正解。正解は '+(q.a+1)}</b><p>${E(q.x)}</p><p class="en">${E(q.r)}</p></div>`:''}</section>`}).join('')+
   `<button data-a="requiz">問題を解き直す</button>`+next('次へ：訳す')}
 function trans(){
@@ -326,7 +327,7 @@ const A={fwd(){stop();if(ci===P.S[si].e.length-1)ci++;fwd();paint()},back(){stop
   auto:toggle,
   one(){full=false;draw();play()},full(){stop();full=true;draw()},
   ng(){ng=!ng;if(ng)start(stuck()[0]);else paint(1)},
-  flip(){flip=!flip;draw()},requiz(){P.Q.forEach((q,i)=>put('q'+i,null));draw();scrollTo(0,0)},
+  flip(){flip=!flip;draw()},requiz(){qs.clear();P.Q.forEach((q,i)=>put('q'+i,null));draw();scrollTo(0,0)},
   mark(){const k=P.n+'d'+step,on=dget(today(),k);dput(k,on?null:1);relog(P.n);stop();draw()},
   next(){if(step<4)go(P.n,step+1);else{const n=D[D.indexOf(P)+1];n?go(n.n,0):A.hist()}},
   all(){nav('#list')},
@@ -336,13 +337,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(!b){if(e.target.closest('#board')){hush();toggle()}return}
   const d=b.dataset;if(d.y){say(d.y,d.f);return}if(!(d.a==='bad'||d.ja||d.en||d.v||d.j))hush();
   if(d.p)go(+d.p,0);else if(d.s)go(P.n,+d.s);else if(d.a)A[d.a]();
-  else if(d.q){const i=+d.q,k=+d.k;put('q'+i,k);if(k!==P.Q[i].a)dput(P.n+'q'+i,k);draw()}
+  else if(d.q){const i=+d.q,k=+d.k;qs.add(i);put('q'+i,k);if(k!==P.Q[i].a)dput(P.n+'q'+i,k);draw()}
   else if(d.lf){lf=+d.lf;draw()}
   else if(d.day){hd=d.day;draw()}
   else if(d.mo){const [y,m]=hm.split('-').map(Number);hm=ymd(new Date(y,m-1+ +d.mo,1)).slice(0,7);draw()}
   else if(d.hk){dput(d.hk,dget(hd,d.hk)?null:1,hd);relog(parseInt(d.hk));draw()}
   else if(d.i)start(+d.i);
-  else if(d.en){qen=d.en==='1';try{localStorage.setItem('eiken-chobun-qen',d.en)}catch(e){}main.querySelectorAll('.qe').forEach(x=>x.hidden=!(qen||x.dataset.o));main.querySelectorAll('.qh').forEach(x=>x.hidden=!!(qen||x.dataset.o));main.querySelectorAll('[data-en]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.en==='1')===qen))}
+  else if(d.en){qen=d.en==='1';qs.clear();try{localStorage.setItem('eiken-chobun-qen',d.en)}catch(e){}main.querySelectorAll('.qe').forEach(x=>x.hidden=!qen);main.querySelectorAll('.qh').forEach(x=>x.hidden=qen);main.querySelectorAll('[data-en]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.en==='1')===qen))}
   else if(d.ja){ja=d.ja==='1';try{localStorage.setItem('eiken-chobun-ja',d.ja)}catch(e){}$('flow').classList.toggle('noja',!ja);$('guide').textContent=guide();main.querySelectorAll('[data-ja]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.ja==='1')===ja))}
   else if(d.v){speed=+d.v;try{localStorage.setItem('eiken-chobun-wpm',speed)}catch(e){}main.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===speed));if(run)play()}
   else if(d.j){const p=b.nextElementSibling;p.hidden=!p.hidden;b.textContent=p.hidden?'訳を見る':'訳を隠す'}
