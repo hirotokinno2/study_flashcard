@@ -153,6 +153,10 @@ let P=D[0],step=0,si=0,ci=0,run=null,full=false,ng=false,vi=0,flip=false,vall=fa
 const WPM=[90,110,130,150,170,190,210];try{const v=+localStorage.getItem('eiken-chobun-wpm');speed=WPM.includes(v)?v:{180:150,240:190,320:190}[v]||130}catch(e){}
 /* 和訳を英語の下に出すか（1文ずつの画面だけ）。端末ごとに覚える */
 let ja=true;try{ja=localStorage.getItem('eiken-chobun-ja')!=='0'}catch(e){}
+/* 問題の手順で、問いの英文を出すか（初めは出さない）。答えたあとは、いつも出す */
+let qen=false;try{qen=localStorage.getItem('eiken-chobun-qen')==='1'}catch(e){}
+const qtext=(t,i,o,no)=>`<p class="qh" data-o="${o?1:''}" ${o||qen?'hidden':''}><b>問い${no?i+1:''}</b></p><p class="en qe" data-o="${o?1:''}" ${o||qen?'':'hidden'}>${no?`${i+1}. `:''}${E(t)}</p>`;
+const qbar=y=>`<div class="row" style="margin-top:14px"><span class="mute">問いの英文</span><button data-en="1" aria-pressed="${qen}">出す</button><button data-en="0" aria-pressed="${!qen}">出さない</button></div><div class="row" style="margin:12px 0 8px">${aud(y,'全文 ')}</div>`;
 const guide=()=>ja?'英語が出たら、訳が出る前に頭の中で意味を取ります。':'英語だけが出ます。頭の中で意味を取り、確かめたいときは和訳を「出す」にします。';
 const stop=()=>{clearTimeout(run);run=null};
 const rest=()=>{stop();flush()};
@@ -257,8 +261,8 @@ function dayOf(p){const g=k=>dget(hd,p.n+k),L=[];
   ${L.length?`<dl>${L.join('')}</dl>`:'<p class="mute">つまずいた所の記録はありません。</p>'}</section>`}
 const listen=()=>`<h2>英文を見ずに、通しで聞く</h2>
 <ol class="do"><li>Cut &amp; Loop で <b class="en">${E(P.t)}</b> を開く</li><li>止めずに1〜2回聞き、話の大筋だけつかむ</li><li>聞き取れない所があっても、ここでは気にせず次へ進む</li></ol><div class="row" style="margin:4px 0 8px">${aud('a','全文 ')}</div>${next('次へ：問題')}`;
-function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">本文は見ずに選びます。解説は選んだあとに出ます。</p>`+P.Q.map((q,i)=>{const a=get('q'+i);
-  return `<section class="q"><p class="en">${i+1}. ${E(q.q)}</p><div class="row">${aud('q'+i)}</div>${q.o.map((o,k)=>`<button data-q="${i}" data-k="${k}" ${a!==null?'disabled':''} class="${a===null?'':k===q.a?'right':k===a?'wrong':''}">${k+1}. ${E(o)}</button>`).join('')}
+function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">本文は見ずに、問いを聞いて選びます。問いの英文と解説は、選んだあとに出ます。</p>${qbar('a')}`+P.Q.map((q,i)=>{const a=get('q'+i);
+  return `<section class="q">${qtext(q.q,i,a!==null,true)}<div class="row">${aud('q'+i)}</div>${q.o.map((o,k)=>`<button data-q="${i}" data-k="${k}" ${a!==null?'disabled':''} class="${a===null?'':k===q.a?'right':k===a?'wrong':''}">${k+1}. ${E(o)}</button>`).join('')}
   ${a!==null?`<div class="ex"><b>${a===q.a?'正解':'不正解。正解は '+(q.a+1)}</b><p>${E(q.x)}</p><p class="en">${E(q.r)}</p></div>`:''}</section>`}).join('')+
   `<button data-a="requiz">問題を解き直す</button>`+next('次へ：訳す')}
 function trans(){
@@ -330,7 +334,7 @@ const A={fwd(){stop();if(ci===P.S[si].e.length-1)ci++;fwd();paint()},back(){stop
   reset(){if(!arm){arm=true;draw();return}for(const k in kv['p'+P.n]||{})put(k,null);go(P.n,0)}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(!b){if(e.target.closest('#board')){hush();toggle()}return}
-  const d=b.dataset;if(d.y){say(d.y,d.f);return}if(!(d.a==='bad'||d.ja||d.v||d.j))hush();
+  const d=b.dataset;if(d.y){say(d.y,d.f);return}if(!(d.a==='bad'||d.ja||d.en||d.v||d.j))hush();
   if(d.p)go(+d.p,0);else if(d.s)go(P.n,+d.s);else if(d.a)A[d.a]();
   else if(d.q){const i=+d.q,k=+d.k;put('q'+i,k);if(k!==P.Q[i].a)dput(P.n+'q'+i,k);draw()}
   else if(d.lf){lf=+d.lf;draw()}
@@ -338,6 +342,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');
   else if(d.mo){const [y,m]=hm.split('-').map(Number);hm=ymd(new Date(y,m-1+ +d.mo,1)).slice(0,7);draw()}
   else if(d.hk){dput(d.hk,dget(hd,d.hk)?null:1,hd);relog(parseInt(d.hk));draw()}
   else if(d.i)start(+d.i);
+  else if(d.en){qen=d.en==='1';try{localStorage.setItem('eiken-chobun-qen',d.en)}catch(e){}main.querySelectorAll('.qe').forEach(x=>x.hidden=!(qen||x.dataset.o));main.querySelectorAll('.qh').forEach(x=>x.hidden=!!(qen||x.dataset.o));main.querySelectorAll('[data-en]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.en==='1')===qen))}
   else if(d.ja){ja=d.ja==='1';try{localStorage.setItem('eiken-chobun-ja',d.ja)}catch(e){}$('flow').classList.toggle('noja',!ja);$('guide').textContent=guide();main.querySelectorAll('[data-ja]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.ja==='1')===ja))}
   else if(d.v){speed=+d.v;try{localStorage.setItem('eiken-chobun-wpm',speed)}catch(e){}main.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===speed));if(run)play()}
   else if(d.j){const p=b.nextElementSibling;p.hidden=!p.hidden;b.textContent=p.hidden?'訳を見る':'訳を隠す'}
