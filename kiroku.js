@@ -19,6 +19,7 @@ var USERS = ['Ocha','Kuma','Kota'];
 var APPS = [
   {app:'eiken',         name:'英検準1級',     kind:'eiken',  key:'eikenp1_rev_kid_daily', goal:100, unit:'問'},
   {app:'eiken_chobun',  name:'準1級 長文',    kind:'yaku',   key:'eiken-chobun-log-v1',   goal:1,   unit:'題'},
+  {app:'eiken_tango_chobun', name:'準1級 単熟語長文', kind:'yaku', key:'eiken-tango-chobun-log-v1', goal:1, unit:'題'},
   {app:'eiken_listening', name:'準1級 リスニング', kind:'yaku', key:'eiken-listening-log-v1', goal:5, unit:'題'},
   {app:'eiken_speaking', name:'スピーキング', kind:'yaku', key:'eiken-speaking-log-v1', goal:5, unit:'個', users:['Ocha']},
   {app:'self_coach',    name:'準1級 過去問',  kind:'yaku',   key:'self-coach-log-v1',     goal:8,   unit:'問', users:['Ocha','Kuma']},
