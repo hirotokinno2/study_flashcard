@@ -71,6 +71,8 @@ svg.ch-line{width:100%;height:220px;display:block;overflow:visible}svg text{fill
 /* 同期の表示（sync.js）を、下のメニューに重ねない */
 #syncPill{bottom:calc(66px + env(safe-area-inset-bottom,0px))!important}body.focus #syncPill{bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}main{padding-bottom:140px}@media(min-width:900px){#syncPill{bottom:8px!important}}
 #deck{border:1.5px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}#ptm{font-variant-numeric:tabular-nums}#ptl{position:relative;height:44px;margin:8px 0;touch-action:none;cursor:pointer}#ptl::before{content:"";position:absolute;inset:18px 0;border-radius:4px;background:var(--line)}#ptl i{position:absolute;top:18px;height:8px;border-radius:4px}#pps{left:0;background:var(--blue)}#pab{background:var(--ng);opacity:.55}#prt{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}#prt button{padding-inline:4px}#pms:empty{display:none}#pms{color:var(--ng);font-weight:700;margin-bottom:8px}
+/* 復習・分析のタブは、せまい画面では3つずつ2段に並べて全部見せる */
+@media(max-width:640px){nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px;overflow:visible}nav.tabs>*{padding:8px 2px;text-align:center;font-size:min(15px,3.9vw);line-height:1.35;display:grid;place-items:center;white-space:nowrap}}
 #gate{max-width:460px;padding-top:24px}#gate input{margin:4px 0 12px}#pwmsg{margin-top:12px;font-weight:700;color:var(--ng)}
 </style>
 </head>
