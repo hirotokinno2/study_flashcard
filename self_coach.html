@@ -805,7 +805,7 @@ window.E = window.E || { views: {} };
       <h2 style="margin-top:28px">Part別の目標達成</h2>${E.partRows()}
       ${tops.length ? `<h2 style="margin-top:28px">次の演習で意識すること</h2><ol>${tops.map(a => `<li>${E.esc(a.aim)}</li>`).join('')}</ol>` : ''}
       <h2 style="margin-top:28px">トレーニングと記録</h2><ul class="list">${[['#practice', 'ear', 'リスニング集中・能力診断', '聞こえない／意味が取れない／保持できない、を見分ける'], ['#review--notes', 'book', '自己発見ノート', `${E.db.all('reflectionSessions', s => s.status === 'done').length}件の振り返り`], ['#review--strategy', 'flag', '自分専用の攻略ノート', `${E.actions().length}件の改善アクション`], ['#material', 'gear', '教材と正答番号の管理', `${E.exams().length}件の教材`]].map(([h, i, t, s]) => `<li><a class="item" href="${h}">${E.ic(i)}<span class="grow"><b>${t}</b><br><span class="sub">${s}</span></span></a></li>`).join('')}</ul>`;
-    E.bind(root, { dela: async () => { if (await E.confirmDeleteAttempt(act)) { E.deleteAttempt(act.id); E.toast('削除しました'); E.refresh(); } }, sample: () => { E.importMaterial(E.SAMPLE); location.hash = '#start-SAMPLE-1-P1'; }, sync: b => { E.setSetting({ sync: b.dataset.v === '1' }); if (b.dataset.v === '1') E.cloud.start(); E.refresh(); } });
+    E.bind(root, { dela: async () => { if (await E.confirmDeleteAttempt(act)) { E.deleteAttempt(act.id); E.toast('削除しました'); E.refresh(); } }, sample: () => { E.importMaterial(E.SAMPLE); E.go('start-SAMPLE-1-P1'); }, sync: b => { E.setSetting({ sync: b.dataset.v === '1' }); if (b.dataset.v === '1') E.cloud.start(); E.refresh(); } });
   };
   E.storageNote = () => {
     const s = E.settings(); if (!E.db.persistent) return '<p class="note bad"><b>この表示環境では端末に保存できません。</b> 記録が残らないことがあるため、教材管理からバックアップを保存してください。</p>';
@@ -850,7 +850,7 @@ return '';
       go: () => { const ids = pick(); if (!ids.length) return; const name = needExam.has(cfg.scope) ? E.examName(E.db.get('exams', cfg.exam)) + (cfg.scope === 'full' ? '' : '・' + (cfg.scope === 'part' ? cfg.parts.join('・') : SCOPES.find(s => s[0] === cfg.scope)[1])) : SCOPES.find(s => s[0] === cfg.scope)[1]; const lim = +(E.$('#lim', root).value) || 0;
         const seen = new Set(E.graded().map(a => a.qid)); const all = E.db.all('attempts', a => a.status === 'submitted'); all.forEach(a => a.qids.forEach(q => seen.add(q)));
         const att = E.db.put('attempts', { id: E.uid('a'), title: name, scope: cfg.scope, qids: ids, status: 'active', startedAt: Date.now(), elapsed: 0, limitMs: lim * 60000, partMs: {}, retest: ids.every(q => seen.has(q)), focus: E.topActions(3).map(a => a.id) });
-        E.db.putMany('answers', ids.map(q => ({ id: att.id + ':' + q, attemptId: att.id, qid: q, choice: null, unsure: false, flag: false, changes: [], opMs: 0, first: !seen.has(q) }))); location.hash = '#sheet-' + att.id; } },
+        E.db.putMany('answers', ids.map(q => ({ id: att.id + ':' + q, attemptId: att.id, qid: q, choice: null, unsure: false, flag: false, changes: [], opMs: 0, first: !seen.has(q) }))); E.go('sheet-' + att.id); } },
       { }, ); root.onchange = e => { const k = e.target.dataset.ch; if (k === 'ex') cfg.exam = e.target.value; else if (k === 'nums') cfg.nums = e.target.value; else if (k === 'n') cfg.n = E.clamp(+e.target.value || 20, 1, 60); else if (k === 'lim') { cfg.limit = E.clamp(+e.target.value || 0, 0, 300); return; } else return; draw(); }; draw();
   };
 
@@ -1201,7 +1201,9 @@ return '';
 (async () => {
   const E = window.E; const root = E.$('#main'); const TAB = { home: 'home', start: 'start', sheet: 'start', key: 'material', result: 'start', review: 'review', q: 'review', reflect: 'review', practice: 'review', item: 'review', claude: 'review', cards: 'review', analysis: 'analysis', material: 'material', exam: 'material', backup: 'material', ailog: 'material', prefs: 'material' };
   const parse = () => { const h = location.hash.slice(1), i = h.indexOf('-'); const v = i < 0 ? h : h.slice(0, i); return [E.views[v] ? v : 'home', i < 0 ? '' : h.slice(i + 1).replace(/^-/, '')]; };
-  E.go = h => { if (location.hash === '#' + h) E.route(); else location.hash = '#' + h; };
+  /* 画面の移動では「戻る」の履歴を増やさない（1回戻ればトップに戻れるように） */
+  E.go = h => { history.replaceState(null, '', '#' + h); E.route(); };
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); E.go(a.getAttribute('href').slice(1)); });
   const show = () => { const [v, p] = parse(); root.onclick = root.oninput = root.onchange = root.onkeydown = null; E.$$('#nav a[data-t]').forEach(a => a.dataset.t === TAB[v] ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); try { E.views[v](root, p); } catch (e) { console.error(e); root.innerHTML = `<h1>表示できませんでした</h1><p>記録は保存されています。ホームに戻ってもう一度お試しください。</p><a class="btn" href="#home">ホームへ</a><p class="sub">${E.esc(e.message)}</p>`; } const h = E.$('h1', root); document.title = (h ? h.textContent.slice(0, 30) + '｜' : '') + '準1級 過去問の振り返り'; try { localStorage.setItem('self-coach-route', location.hash); } catch { } };
   E.route = () => { if (E.leave) { const f = E.leave; E.leave = null; f(); } E.tts.stop(); E.stopAudio && E.stopAudio(); E.stopAudio = null; document.body.classList.remove('focus'); show(); scrollTo(0, 0); };
   E.refresh = () => { const y = scrollY; if (E.leave) { const f = E.leave; E.leave = null; f(); } show(); scrollTo(0, y); };
