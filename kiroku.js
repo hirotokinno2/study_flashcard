@@ -21,6 +21,7 @@ var APPS = [
   {app:'eiken_chobun',  name:'準1級 長文',    kind:'yaku',   key:'eiken-chobun-log-v1',   goal:1,   unit:'題'},
   {app:'eiken_listening', name:'準1級 リスニング', kind:'yaku', key:'eiken-listening-log-v1', goal:5, unit:'題'},
   {app:'eiken_speaking', name:'スピーキング', kind:'yaku', key:'eiken-speaking-log-v1', goal:5, unit:'個', users:['Ocha']},
+  {app:'self_coach',    name:'準1級 過去問',  kind:'yaku',   key:'self-coach-log-v1',     goal:8,   unit:'問', users:['Ocha','Kuma']},
   {app:'math_cards',    name:'数学カード',     kind:'math',   key:'mathcards-kids-v1',     goal:6,   unit:'問'},
   {app:'gendai_daimon', name:'現代文 大問',    kind:'gendai', key:'gendai2-kid-v1',        goal:1,   unit:'大問'},
   {app:'kobun',         name:'古文単語',       kind:'std',    key:'kobun550-kid-v1',       goal:20,  unit:'問'},
