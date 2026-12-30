@@ -8,7 +8,7 @@
 <script>window.SYNC_APP={"app": "eiken_chobun", "kind": "keys", "keys": ["eiken-chobun-kid-v1", "eiken-chobun-log-v1"]};</script>
 <script src="sync.js?v=2"></script>
 
-<meta name="claude:search" content="英検準1級の長文80題を、スラッシュで区切ったかたまりごとに文頭から訳す練習ページ。英語と訳が自動で進み、速さを選べる。別アプリでのリスニングも含めた5つの手順に沿って、英語の理解度問題、かたまり訳、単語カードを進める。手順の完了とつまずいた所を日付ごとに記録し、カレンダーで見返せる。青と赤の色鉛筆を思わせる配色。スラッシュリーディング教材、単語帳、英検対策。">
+<meta name="claude:search" content="英検準1級の長文80題を、スラッシュで区切ったかたまりごとに文頭から訳す練習ページ。英語と訳が自動で進み、速さを選べる。別アプリでのリスニングも含めた5つの手順に沿って、英語の理解度問題、単語カード、かたまり訳を進める。手順の完了とつまずいた所を日付ごとに記録し、カレンダーで見返せる。青と赤の色鉛筆を思わせる配色。スラッシュリーディング教材、単語帳、英検対策。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10131d);--ink:light-dark(#141a2e,#eceef6);--mute:light-dark(#555d75,#a8aec4);--line:light-dark(#d3d7e4,#343b54);--blue:light-dark(#1c3f9f,#1b3277);--link:light-dark(#1c3f9f,#a9bdff);--soft:light-dark(#ecf0fc,#1a2138);--red:light-dark(#d42a1f,#ff7a6e);--redbg:light-dark(#d42a1f,#b92a20)}
@@ -125,6 +125,8 @@ async function load(){let k=null;try{k=localStorage.getItem(PK)}catch(e){}
 let D;try{D=await load()}catch(e){document.getElementById('load').textContent='長文を開けませんでした。アプリを閉じて、開き直してください。';return}
 const $=i=>document.getElementById(i),main=$('main');
 const E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+/* 手順の番号は記録に使うので変えない（0聞く 1問題 2訳す 3単語 4聞き直す）。画面に出す順番は ORD */
+const ORD=[0,1,3,2,4],nth=i=>ORD.indexOf(i)+1;
 const STEPS=[['聞く','ここで'],['問題','ここで'],['訳す','ここで'],['単語','ここで'],['聞き直す','ここで']];
 /* 記録: 題ごと・日ごとに {key:[値,更新時刻]}。クラウドへの送信は sync.js が行う */
 const KEY='eiken-chobun-kid-v1',LOG='eiken-chobun-log-v1';let kv={};
@@ -263,7 +265,7 @@ function draw(){hush();
   $('picks').innerHTML=`<button data-p="${P.n-1}" ${i?'':'disabled'}>前の題</button><p>第${P.n}題<span class="en">${E(P.t)}</span></p><button data-p="${P.n+1}" ${D[i+1]?'':'disabled'}>次の題</button>`;
   $('hist').setAttribute('aria-pressed',hist);$('steps').hidden=hist||list;
   if(hist||list){main.innerHTML=hist?history():listing();return}
-  $('steps').innerHTML=STEPS.map((s,i)=>{const l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${s[1]=='別アプリ'?'app':''} ${t?'done':''}" aria-pressed="${i===step}">${i+1} ${s[0]}<small>${s[1]}</small><em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
+  $('steps').innerHTML=ORD.map(i=>{const s=STEPS[i],l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${s[1]=='別アプリ'?'app':''} ${t?'done':''}" aria-pressed="${i===step}">${nth(i)} ${s[0]}<small>${s[1]}</small><em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
   main.innerHTML=[listen,quiz,trans,words,again][step]();clips(P.n).then(pui,()=>{});pui();if(step===2&&!full)paint(1);
 }
 const days=()=>Object.keys(kv).filter(k=>k[0]==='d').map(k=>k.slice(1)).sort();
@@ -289,26 +291,26 @@ function history(){const [y,m]=hm.split('-').map(Number),f=new Date(y,m-1,1).get
   <div id="cal">${[...'日月火水木金土'].map(c=>`<span>${c}</span>`).join('')}${'<i></i>'.repeat(f)}${Array.from({length:n},(_,i)=>{const d=hm+'-'+String(i+1).padStart(2,'0'),x=Object.values(parse(d)),c=x.reduce((a,v)=>a+v.d.length,0),a=x.length;return `<button data-day="${d}" class="${a?'has':''} ${d===t?'today':''}" aria-pressed="${d===hd}">${i+1}<small>${c?c+' 済':a?'途中':''}</small></button>`}).join('')}</div>
   <h2>${jd(hd)}</h2>`+(ps.length?ps.map(p=>dayOf(p)).join(''):`<p style="margin-top:8px">この日の記録はありません。</p>`)}
 function dayOf(p){const g=k=>dget(hd,p.n+k),L=[];
-  STEPS.forEach((s,i)=>{let h='';
+  ORD.forEach(i=>{const s=STEPS[i];let h='';
     if(i===1)h=hits(hd,p.n,'q').map(k=>{const q=p.Q[k];return `<dd><span class="en">${k+1}. ${E(q.q)}</span><br>選んだ答え：<span class="en">${E(q.o[g('q'+k)])}</span><br>正解：<span class="en">${E(q.o[q.a])}</span></dd>`}).join('');
     if(i===2)h=hits(hd,p.n,'s').map(k=>`<dd class="en">${k+1}. ${senEn(p.S[k])}</dd>`).join('');
     if(i===3)h=hits(hd,p.n,'w').map(k=>`<dd><span class="en">${E(p.V[k][0])}</span>　${E(p.V[k][1])}</dd>`).join('');
     const m=g('m'+i);if(m)h+=`<dd>メモ：${E(m)}</dd>`;
-    if(h)L.push(`<dt>${i+1} ${s[0]}でつまずいた所</dt>${h}`)});
+    if(h)L.push(`<dt>${nth(i)} ${s[0]}でつまずいた所</dt>${h}`)});
   return `<section class="day"><div class="head"><h3>第${p.n}題 <span class="en">${E(p.t)}</span></h3><button data-p="${p.n}" style="color:var(--ink);border-color:var(--line)">この題を開く</button></div>
-  <div class="five">${STEPS.map((s,i)=>`<button data-hk="${p.n}d${i}" aria-pressed="${!!g('d'+i)}">${i+1} ${s[0]}<small>${g('d'+i)?'完了':'未完了'}</small></button>`).join('')}</div>
+  <div class="five">${ORD.map(i=>`<button data-hk="${p.n}d${i}" aria-pressed="${!!g('d'+i)}">${nth(i)} ${STEPS[i][0]}<small>${g('d'+i)?'完了':'未完了'}</small></button>`).join('')}</div>
   ${L.length?`<dl>${L.join('')}</dl>`:'<p class="mute">つまずいた所の記録はありません。</p>'}</section>`}
 const listen=()=>`<h2>英文を見ずに、通しで聞く</h2>
 <ol class="do"><li>「再生」を押す（Cut &amp; Loop で <b class="en">${E(P.t)}</b> を聞いてもよい）</li><li>止めずに1〜2回聞き、話の大筋だけつかむ</li><li>聞き取れない所があっても、ここでは気にせず次へ進む</li></ol>${deck()}${next('次へ：問題')}`;
 function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">本文は見ずに、問いを聞いて選びます。問いの英文と解説は、選んだあとに出ます。</p>${qbar('a')}`+P.Q.map((q,i)=>{const a=get('q'+i);
   return `<section class="q">${qtext(q.q,i,true)}<div class="row">${aud('q'+i)}</div>${q.o.map((o,k)=>`<button data-q="${i}" data-k="${k}" ${a!==null?'disabled':''} class="${a===null?'':k===q.a?'right':k===a?'wrong':''}">${k+1}. ${E(o)}</button>`).join('')}
   ${a!==null?`<div class="ex"><b>${a===q.a?'正解':'不正解。正解は '+(q.a+1)}</b><p>${E(q.x)}</p><p class="en">${E(q.r)}</p></div>`:''}</section>`}).join('')+
-  `<button data-a="requiz">問題を解き直す</button>`+next('次へ：訳す')}
+  `<button data-a="requiz">問題を解き直す</button>`+next('次へ：単語')}
 function trans(){
   const top=`<h2>かたまりごとに、頭から訳す</h2><p class="mute">自動で進みます。<span id="guide">${guide()}</span>追いつけない文は「つまった」を押してください。</p>
   <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1文ずつ</button><button data-a="full" aria-pressed="${full}">全文</button></div>`;
   if(full)return top+`<div class="row" style="margin-top:16px">${aud('a','全文 ')}</div><div style="margin-top:12px">`+P.S.map((s,i)=>`<div class="sen"><div class="en">${senEn(s)}</div><div class="row">${aud('s'+i)}</div><button data-j="${i}">訳を見る</button><p hidden>${s.j.map(E).join(' <i>/</i> ')}</p></div>`).join('')+`</div>`+
-    `<details><summary>自然な日本語訳を見る</summary>${P.paras.map(p=>`<p style="margin-bottom:12px">${E(p)}</p>`).join('')}</details>`+next('次へ：単語');
+    `<details><summary>自然な日本語訳を見る</summary>${P.paras.map(p=>`<p style="margin-bottom:12px">${E(p)}</p>`).join('')}</details>`+next('次へ：聞き直す');
   return top+`<div class="row" style="margin-top:12px"><button class="go" data-a="auto" id="pp"></button><button data-a="bad" id="bad"></button><button data-a="back">1つ戻る</button><button data-a="fwd">1つ進む</button></div>
   <p class="mute" style="margin-top:10px">速さ（wpm＝1分間に進む語数）</p><div id="wpm">${WPM.map(v=>`<button data-v="${v}" aria-pressed="${speed===v}">${v}wpm</button>`).join('')}</div>
   <div class="row" style="margin-top:12px"><span class="mute">和訳</span><button data-ja="1" aria-pressed="${ja}">出す</button><button data-ja="0" aria-pressed="${!ja}">出さない</button></div>
@@ -316,7 +318,7 @@ function trans(){
   <div class="row" style="margin-bottom:12px">${aud('s')}<span class="mute">今の文を読み上げます</span></div>
   <details id="str"><summary>文の構造を見る</summary><div class="st"></div></details>
   <div id="chips" aria-label="文を選ぶ"></div>
-  <p class="mute" style="margin-top:8px">赤枠は「つまった」文、色付きは「つまった」を押さずに読み終えた文です。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：単語')}
+  <p class="mute" style="margin-top:8px">赤枠は「つまった」文、色付きは「つまった」を押さずに読み終えた文です。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：聞き直す')}
 /* 自動再生中はボタンを作り直さず、変わった所だけ描く */
 function paint(all){const S=P.S[si];if(!$('flow'))return;
   if(all){$('pa').textContent=`第${S.p}段落`;$('no').textContent=`${si+1} / ${P.S.length} 文`;
@@ -334,7 +336,7 @@ function words(){const left=P.V.filter((v,i)=>get('v'+i)!==1).length,v=P.V[vi];
   (v?`<button id="card" data-a="flip"><b>${E(v[0])}</b>${flip?`<span>${E(v[1])}</span>${s?`<small>${E(s.e.join(' '))}</small>`:''}`:'<span style="font-size:16px">意味を思い出してからタップ</span>'}</button>
   <div class="row"><button class="go" data-w="1">覚えた</button><button data-w="0">まだ</button></div><div class="row" style="margin:10px 0 16px">${aud('w')}${flip&&s?aud('x','例文 '):''}</div>`
   :`<div class="ex" style="margin-block:16px"><b>この題の単語はすべて「覚えた」になりました。</b></div>`)+
-  `<details ${vall?'open':''} id="vl"><summary>一覧で見る・戻す</summary><table><tbody>${P.V.map((v,i)=>`<tr><td class="en">${E(v[0])}</td><td>${E(v[1])}</td><td><button data-t="${i}" aria-pressed="${get('v'+i)===1}">${get('v'+i)===1?'覚えた':'まだ'}</button></td></tr>`).join('')}</tbody></table></details>`+next('次へ：聞き直す')}
+  `<details ${vall?'open':''} id="vl"><summary>一覧で見る・戻す</summary><table><tbody>${P.V.map((v,i)=>`<tr><td class="en">${E(v[0])}</td><td>${E(v[1])}</td><td><button data-t="${i}" aria-pressed="${get('v'+i)===1}">${get('v'+i)===1?'覚えた':'まだ'}</button></td></tr>`).join('')}</tbody></table></details>`+next('次へ：訳す')}
 function again(){const b=stuck(),n=D[D.indexOf(P)+1];return `<h2>文字を見ずに、もう一度聞く</h2>
 <ol class="do"><li>${b.length?'下の「つまった」文を、聞き取れるまで繰り返し聞く':'つまった文はありません。あれば、ここに並びます'}</li><li><b class="en">${E(P.t)}</b> を通しで聞き、聞こえた順に意味を取る</li><li>要旨を開き、自分の理解と比べる</li></ol>
 ${deck()}
@@ -367,7 +369,7 @@ const A={fwd(){stop();if(ci===P.S[si].e.length-1)ci++;fwd();paint()},back(){stop
   ng(){ng=!ng;if(ng)start(stuck()[0]);else paint(1)},
   flip(){flip=!flip;draw()},requiz(){qs.clear();P.Q.forEach((q,i)=>put('q'+i,null));draw();scrollTo(0,0)},
   mark(){const k=P.n+'d'+step,on=dget(today(),k);dput(k,on?null:1);relog(P.n);stop();draw()},
-  next(){if(step<4)go(P.n,step+1);else{const n=D[D.indexOf(P)+1];n?go(n.n,0):A.hist()}},
+  next(){if(step!==4)go(P.n,ORD[nth(step)]);else{const n=D[D.indexOf(P)+1];n?go(n.n,0):A.hist()}},
   all(){nav('#list')},
   hist(){nav('#history')},
   reset(){if(!arm){arm=true;draw();return}for(const k in kv['p'+P.n]||{})put(k,null);go(P.n,0)}};
