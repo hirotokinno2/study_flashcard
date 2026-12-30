@@ -95,7 +95,7 @@ textarea:focus-visible{outline:3px solid var(--red);outline-offset:1px}
 #cal button{padding:6px 0;min-height:58px;line-height:1.25}#cal button small{display:block;font-size:13px;font-weight:400;min-height:17px}
 #cal .has{background:var(--soft);border-color:var(--link)}#cal .today{border-color:var(--red);border-width:2.5px}#cal [aria-pressed=true]{background:var(--blue);color:#fff}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin-top:18px}
-#list button{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:10px 12px}#list .en{font-size:16px}#list small{font-size:13px;font-weight:400;color:var(--mute);text-align:right;line-height:1.35}#list small b{color:var(--red);display:block}
+#list button{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:10px 12px}#list .en{font-size:16px}#list .lg{display:block;font-style:normal;font-size:12px;font-weight:400;color:var(--mute);margin-top:2px}#list small{font-size:13px;font-weight:400;color:var(--mute);text-align:right;line-height:1.35}#list small b{color:var(--red);display:block}
 .day{padding-block:20px;border-top:1px solid var(--line)}
 .five{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block:12px}.five button{padding:8px 2px;font-size:15px}.five small{display:block;font-size:13px;font-weight:400}
 .day dl{margin:0}.day dt{font-weight:700;margin-top:12px}.day dd{margin:4px 0 0;padding-left:14px;border-left:1px solid var(--line);white-space:pre-wrap}.day i{color:var(--red);font-style:normal;font-weight:700}
@@ -198,7 +198,7 @@ function listing(){const L={};for(const d of days()){const o=parse(d);for(const 
   const c=p=>L[p.n]?.s.size||0,F=[['すべて',()=>1],['完了',p=>c(p)===3],['途中',p=>c(p)<3&&L[p.n]],['まだ',p=>!L[p.n]]],ps=D.filter(F[lf][1]);
   return `<h2>長文一覧</h2><p class="mute">「2/3 済」は、3つの手順のうち一度でも完了にした数です。</p>
   <div class="row" style="margin-top:14px">${F.map((f,i)=>`<button data-lf="${i}" aria-pressed="${i===lf}">${f[0]} ${D.filter(f[1]).length}</button>`).join('')}</div>
-  <div id="list">${ps.map(p=>`<button data-p="${p.n}"><span>${p.n}</span><span class="en">${E(p.t)}</span><small>${c(p)?`<b>${c(p)}/3 済</b>${L[p.n].d.slice(5).replace('-','/').replace(/^0/,'')}`:L[p.n]?'途中':''}</small></button>`).join('')||'<p>当てはまる長文はありません。</p>'}</div>`}
+  <div id="list">${ps.map(p=>`<button data-p="${p.n}"><span>${p.n}</span><span class="en">${E(p.t)}<i class="lg">${E(p.g||'')}</i></span><small>${c(p)?`<b>${c(p)}/3 済</b>${L[p.n].d.slice(5).replace('-','/').replace(/^0/,'')}`:L[p.n]?'途中':''}</small></button>`).join('')||'<p>当てはまる長文はありません。</p>'}</div>`}
 function trouble(){const d=today(),c=['s','w','q'][step];const h=hits(d,P.n,c);
   return `今日つまずいた${['文','単語','問題'][step]}：`+(h.length?h.map(i=>c==='w'?E(P.V[i]?.[0]):i+1).join('、'):'なし')}
 const next=label=>{const d=today(),on=dget(d,P.n+'d'+step),t=trouble();return `<section class="next"><h3>${jd(d)}の記録</h3>
