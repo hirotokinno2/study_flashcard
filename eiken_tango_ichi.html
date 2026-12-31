@@ -71,7 +71,7 @@ mark.tw{background:none;color:light-dark(#b4540a,#ffc35a);font-weight:700}.u b m
 #chips [aria-pressed=true]{background:var(--blue);color:#fff}
 .sen{padding-block:14px;border-top:1px solid var(--line)}
 .sen .en{font-size:19px;line-height:1.6}.sen i{color:var(--red);font-style:normal;font-weight:700}
-.sen button{margin-top:6px}
+.sen button{margin-top:6px}.st[hidden]{display:none}.sen .st{margin-top:10px}.sen .st .en{font-size:15px;line-height:1.5}.sen p{margin-top:8px}
 .st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;margin:0 0 12px;font-size:15px}
 .q{padding-block:20px;border-top:1px solid var(--line)}.q:first-of-type{border:0}
 .q>p.en{font-size:20px;line-height:1.5;margin-bottom:12px}
@@ -236,7 +236,7 @@ function quiz(){const n=D[D.indexOf(P)+1];return `<h2>読んだ内容で答え�
 function trans(){
   const top=`<h2>かたまりごとに、頭から訳す</h2><p class="mute">自動で進みます。<span id="guide">${guide()}</span>追いつけない文は「つまった」を押してください。</p>
   <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1文ずつ</button><button data-a="full" aria-pressed="${full}">全文</button></div>`;
-  if(full)return top+`<div style="margin-top:12px">`+P.S.map((s,i)=>`<div class="sen"><div class="en">${hl(s,P).join(' <i>/</i> ')}</div><button data-j="${i}">訳を見る</button><p hidden>${s.j.map((x,k)=>hlJ(s,k)).join(' <i>/</i> ')}</p></div>`).join('')+`</div>`+
+  if(full)return top+`<div style="margin-top:12px">`+P.S.map((s,i)=>{const H=hl(s,P);return `<div class="sen"><div class="en">${H.join(' <i>/</i> ')}</div><div class="row"><button data-j="${i}">訳を見る</button><button data-sk="${i}">構造を見る</button></div><p id="tj${i}" hidden>${s.j.map((x,k)=>hlJ(s,k)).join(' <i>/</i> ')}</p><div id="tk${i}" class="st" hidden>${s.e.map((e,k)=>`<span class="en">${H[k]}</span><span>${E(s.s[k])}</span>`).join('')}</div></div>`}).join('')+`</div>`+
     `<details><summary>自然な日本語訳を見る</summary>${P.paras.map(p=>`<p style="margin-bottom:12px">${E(p)}</p>`).join('')}</details>`+next('次へ：問題');
   return top+`<div class="row" style="margin-top:12px"><button class="go" data-a="auto" id="pp"></button><button data-a="bad" id="bad"></button><button data-a="back">1つ戻る</button><button data-a="fwd">1つ進む</button></div>
   <p class="mute" style="margin-top:10px">速さ（wpm＝1分間に進む語数）</p><div id="wpm">${WPM.map(v=>`<button data-v="${v}" aria-pressed="${speed===v}">${v}wpm</button>`).join('')}</div>
@@ -307,7 +307,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');
   else if(d.i)start(+d.i);
   else if(d.ja){ja=d.ja==='1';try{localStorage.setItem('eiken-tango-ichi-ja',d.ja)}catch(e){}$('flow').classList.toggle('noja',!ja);$('guide').textContent=guide();main.querySelectorAll('[data-ja]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.ja==='1')===ja))}
   else if(d.v){speed=+d.v;try{localStorage.setItem('eiken-tango-ichi-wpm',speed)}catch(e){}main.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===speed));if(run)play()}
-  else if(d.j){const p=b.nextElementSibling;p.hidden=!p.hidden;b.textContent=p.hidden?'訳を見る':'訳を隠す'}
+  else if(d.j){const p=$('tj'+d.j);p.hidden=!p.hidden;b.textContent=p.hidden?'訳を見る':'訳を隠す'}
+  else if(d.sk){const p=$('tk'+d.sk);p.hidden=!p.hidden;b.textContent=p.hidden?'構造を見る':'構造を隠す'}
   else if(d.w){vh.push([vi,get('v'+vi),dget(today(),P.n+'w'+vi)]);put('v'+vi,+d.w);if(d.w==='0')dput(P.n+'w'+vi,0);vi=firstCard(vi+1);flip=false;draw()}
   else if(d.sp){const v=P.V[+d.sp];if(v)speak(v[0])}
   else if(d.t){vall=true;put('v'+d.t,get('v'+d.t)===1?0:1);if(vi<0||get('v'+vi)===1)vi=firstCard(0);draw()}
