@@ -67,6 +67,14 @@ main{padding-block:24px 56px}
 #chips button{min-width:44px;padding:4px}
 #chips .ok{background:var(--soft);border-color:var(--link)}#chips .ng{border-color:var(--red);color:var(--red);border-width:2.5px}
 #chips [aria-pressed=true]{background:var(--blue);color:#fff}
+#oto{border-top:3px solid var(--blue);margin-top:24px;padding-top:18px}#oto h3{margin:0 0 6px;font-size:19px}#ofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:12px}#ofs button{padding-inline:6px}
+.ms{padding-block:18px;border-bottom:1px solid var(--line)}.mt{display:flex;flex-wrap:wrap;align-items:baseline;row-gap:10px;font-family:Literata,Georgia,serif;font-size:23px;line-height:1.35;cursor:pointer}.ms .row{margin-top:10px}
+.mg{display:inline-flex;align-items:baseline}.mx{display:inline-block;position:relative;margin-right:.3em}.mx b{font-weight:500}.mx.now b{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:7px}
+.mx u,.mx s{text-decoration:none}.f-k .k2 u{font-weight:800;color:var(--link);font-size:1.12em}.f-k .k0 b{font-size:.84em;font-weight:400;color:var(--mute)}
+.f-d .mx s{position:relative;display:inline-block;color:color-mix(in srgb,var(--mute) 60%,transparent);font-weight:400;margin-inline:.06em}.f-d .mx s::before,.f-d .mx s::after{content:"";position:absolute;left:50%;top:-.02em;width:.42em;height:2.5px;background:var(--red);transform:translate(-50%,-50%) rotate(45deg)}.f-d .mx s::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.mn{display:none;margin-top:8px!important;color:var(--red);font-weight:700;font-size:15px}.f-d .mn{display:block}
+.ml{display:none;flex:none;width:.95em;height:.36em;margin:0 -.2em 0 -.45em;position:relative;top:.42em;border:solid var(--red);border-width:0 0 2.5px;border-radius:0 0 50% 50%}.f-l .ml{display:block}.mb{display:none;color:var(--red);font-weight:800;margin-right:.3em}.f-b .mb{display:inline}
+.mx svg{display:none;position:absolute;left:0;top:0;width:100%;height:46px;overflow:visible}.f-p .on .mx{padding-top:46px}.f-p .on .mx svg{display:block}.mx polyline{fill:none;stroke:var(--red);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .sen{padding-block:14px;border-top:1px solid var(--line)}
 .sen .en{font-size:19px;line-height:1.6}.sen i{color:var(--red);font-style:normal;font-weight:700}
 .sen button{margin-top:6px}
@@ -168,7 +176,7 @@ const qbar=y=>`<div class="row" style="margin-top:14px"><span class="mute">問�
 const guide=()=>ja?'英語が出たら、訳が出る前に頭の中で意味を取ります。':'英語だけが出ます。頭の中で意味を取り、確かめたいときは和訳を「出す」にします。';
 const stop=()=>{clearTimeout(run);run=null};
 const rest=()=>{stop();flush()};
-function route(){hush();preset();qs.clear();flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
+function route(){hush();preset();mst='';mc=0;qs.clear();flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
   if(hist){stop();hd=today();hm=hd.slice(0,7);draw();return}
   const m=/^#p(\d+)-s(\d)$/.exec(location.hash);stop();
   P=D.find(p=>p.n==m?.[1])||recent();step=m?Math.min(4,Math.max(0,m[2]-1)):3;rv.clear();
@@ -245,6 +253,32 @@ function pplay(t){if(au)hush();if(t!=null)ppos=t;pm='';const key=P.n,on=()=>pw==
   PL.src=HUSH;pkey='';PL.play().catch(()=>{});pui();clips(P.n).then(go_,()=>{if(on()){pw=false;pm='音声を読み込めませんでした。通信を確かめて、もう一度押してください。';pui()}})}
 function ptick(){if(pb!==null&&PL.currentTime>=pb)PL.currentTime=pa;else if(PL.ended){if(pb!==null){PL.currentTime=pa;PL.play().catch(()=>{})}else{pstop();ppos=0}}pui()}
 const now_=()=>pk?PL.currentTime:ppos;
+/* 音の印（5 聞き直す）：音声を測って自動で付けた印。題ごとに暗号化して eiken_listening_m.bin に入れてある。MI={題:[位置,長さ]}。
+   1語=[始まり,終わり(1/100秒),2強い/1ふつう/0弱い,1つながり+2区切り+4似た音が続く,高さ(0〜y),強い音節の範囲,消える文字の範囲] */
+const MI={"1":[0,826],"2":[826,1446],"3":[2272,1007],"4":[3279,1001],"5":[4280,1050],"6":[5330,1067],"7":[6397,1013],"8":[7410,824],"9":[8234,895],"10":[9129,922],"11":[10051,1783],"12":[11834,1879],"13":[13713,1752],"14":[15465,1854],"15":[17319,1791],"16":[19110,1484],"17":[20594,1373],"18":[21967,1596],"19":[23563,1486],"20":[25049,1580],"21":[26629,1067],"22":[27696,1077],"23":[28773,979],"24":[29752,841],"25":[30593,974],"26":[31567,1507],"27":[33074,893],"28":[33967,1180],"29":[35147,999],"30":[36146,1030],"31":[37176,1642],"32":[38818,1836],"33":[40654,1665],"34":[42319,1904],"35":[44223,1808],"36":[46031,1606],"37":[47637,1527],"38":[49164,1595],"39":[50759,1564],"40":[52323,1515],"41":[53838,1485],"42":[55323,920],"43":[56243,861],"44":[57104,839],"45":[57943,1129],"46":[59072,1115],"47":[60187,1155],"48":[61342,990],"49":[62332,957],"50":[63289,1214],"51":[64503,1839],"52":[66342,1773],"53":[68115,1735],"54":[69850,1811],"55":[71661,1733],"56":[73394,1638],"57":[75032,1451],"58":[76483,1495],"59":[77978,1479],"60":[79457,1553],"61":[81010,1036],"62":[82046,952],"63":[82998,1037],"64":[84035,988],"65":[85023,910],"66":[85933,1148],"67":[87081,1028],"68":[88109,1113],"69":[89222,1044],"70":[90266,1159],"71":[91425,1941],"72":[93366,1958],"73":[95324,1944],"74":[97268,1825],"75":[99093,1747],"76":[100840,1630],"77":[102470,1628],"78":[104098,1427],"79":[105525,1434],"80":[106959,1595],"81":[108554,1011],"82":[109565,966],"83":[110531,891],"84":[111422,1115],"85":[112537,1026],"86":[113563,984],"87":[114547,1192],"88":[115739,1224],"89":[116963,1216],"90":[118179,1152],"91":[119331,1832],"92":[121163,1980],"93":[123143,1758],"94":[124901,1989],"95":[126890,1885],"96":[128775,1599],"97":[130374,1460],"98":[131834,1505],"99":[133339,1454],"100":[134793,1697],"101":[136490,834],"102":[137324,987],"103":[138311,905],"104":[139216,1080],"105":[140296,1160],"106":[141456,949],"107":[142405,1091],"108":[143496,1116],"109":[144612,1011],"110":[145623,1139],"111":[146762,1883],"112":[148645,1923],"113":[150568,1837],"114":[152405,1818],"115":[154223,1784],"116":[156007,1386],"117":[157393,1622],"118":[159015,1542],"119":[160557,1516],"120":[162073,1473],"121":[163546,1020],"122":[164566,1077],"123":[165643,1047],"124":[166690,1030],"125":[167720,1181],"126":[168901,1032],"127":[169933,939],"128":[170872,1148],"129":[172020,1143],"130":[173163,1163],"131":[174326,1820],"132":[176146,1983],"133":[178129,1882],"134":[180011,1883],"135":[181894,1952],"136":[183846,1563],"137":[185409,1669],"138":[187078,1459],"139":[188537,1618],"140":[190155,1770],"141":[191925,1022],"142":[192947,1061],"143":[194008,867],"144":[194875,997],"145":[195872,1208],"146":[197080,1211],"147":[198291,1122],"148":[199413,1236],"149":[200649,1069],"150":[201718,1089],"151":[202807,1821],"152":[204628,1884],"153":[206512,1907],"154":[208419,1909],"155":[210328,1909],"156":[212237,1654],"157":[213891,1638],"158":[215529,1701],"159":[217230,1496],"160":[218726,1724],"161":[220450,949],"162":[221399,1113],"163":[222512,1021],"164":[223533,1071],"165":[224604,973],"166":[225577,1180],"167":[226757,1149],"168":[227906,1161],"169":[229067,1014],"170":[230081,937],"171":[231018,1863],"172":[232881,2077],"173":[234958,1903],"174":[236861,2054],"175":[238915,1926],"176":[240841,1739],"177":[242580,1295],"178":[243875,1600],"179":[245475,1586],"180":[247061,1573],"181":[248634,991],"182":[249625,994],"183":[250619,1046],"184":[251665,855],"185":[252520,1070],"186":[253590,1044],"187":[254634,1083],"188":[255717,1124],"189":[256841,1163],"190":[258004,1154],"191":[259158,1977],"192":[261135,1968],"193":[263103,1864],"194":[264967,1983],"195":[266950,1901],"196":[268851,1413],"197":[270264,1333],"198":[271597,1613],"199":[273210,1545],"200":[274755,1623],"201":[276378,1052],"202":[277430,977],"203":[278407,1011],"204":[279418,1017],"205":[280435,1087],"206":[281522,1012],"207":[282534,1093],"208":[283627,1076],"209":[284703,1001],"210":[285704,1059],"211":[286763,1899],"212":[288662,1989],"213":[290651,2018],"214":[292669,1983],"215":[294652,1834],"216":[296486,1611],"217":[298097,1673],"218":[299770,1441],"219":[301211,1485],"220":[302696,1505],"221":[304201,1104],"222":[305305,1020],"223":[306325,1102],"224":[307427,1072],"225":[308499,1107],"226":[309606,1016],"227":[310622,1133],"228":[311755,1034],"229":[312789,1087],"230":[313876,937],"231":[314813,1871],"232":[316684,1705],"233":[318389,2020],"234":[320409,1907],"235":[322316,1833],"236":[324149,1644],"237":[325793,1644],"238":[327437,1585],"239":[329022,1630],"240":[330652,1274]};
+const MF=[['k','強弱'],['l','つながり'],['b','区切り ／'],['d','消える音 ×'],['p','高さの線']],MC=new Map(),mon=new Set('klbdp');let mo=false,mc=0,mst='';
+try{mo=localStorage.getItem('eiken-listening-oto')==='1';const v=localStorage.getItem('eiken-listening-otof');if(v!==null){mon.clear();[...v].forEach(c=>mon.add(c))}}catch(e){}
+const mload=n=>{if(!MC.has(n))MC.set(n,fetch('eiken_listening_m.bin',{headers:{Range:`bytes=${MI[n][0]}-${MI[n][0]+MI[n][1]-1}`},cache:'no-store'}).then(async r=>{if(!r.ok)throw 0;let b=await r.arrayBuffer();if(r.status===200)b=b.slice(MI[n][0],MI[n][0]+MI[n][1]);
+  const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK,b.slice(12));return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}).catch(e=>{MC.delete(n);throw e}));return MC.get(n)};
+const mword=(w,m)=>{let h='',a='';const y=m[2]===2&&m[5],x=m[6],end=()=>[...a].reverse().map(z=>`</${z}>`).join('');[...w].forEach((c,i)=>{const t=(y&&i>=y[0]&&i<y[1]?'u':'')+(x&&i>=x[0]&&i<x[1]?'s':'');if(t!==a){h+=end()+[...t].map(z=>`<${z}>`).join('');a=t}h+=E(c)});return h+end()};
+/* 高さの線：上が高い声。声の出ていない所で切れる */
+const mline=c=>{const L=[[]];[...c].forEach((v,i)=>{if(v==='.')L.push([]);else L.at(-1).push(`${(i/(c.length-1)*100).toFixed(1)},${(42-parseInt(v,36)/34*38).toFixed(1)}`)});return `<svg viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true">${L.filter(a=>a.length>1).map(a=>`<polyline points="${a.join(' ')}"/>`).join('')}</svg>`};
+const oto=()=>`<section id="oto"><h3>音の印</h3><p class="mute">強く読む所、つながる音、消える音、声の高さを、英文に書き込んで見せます。先に耳だけで聞いてから出しましょう。</p>
+  <div class="row" style="margin-top:12px"><button data-ot="1" aria-pressed="${mo}">出す</button><button data-ot="0" aria-pressed="${!mo}">出さない</button></div><div id="obd" ${mo?'':'hidden'}></div></section>`;
+function odraw(){const o=$('obd');if(!o||!mo)return;const n=P.n;mst=mst===n?n:'';if(mst!==n){mc=0;o.innerHTML='<p class="mute" style="margin-top:12px">印を読み込んでいます</p>'}
+  mload(n).then(M=>{if(P.n!==n||!$('obd')||!mo)return;mst=n;const cl=w=>w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9’]+$/g,'');
+    $('obd').innerHTML=`<div id="ofs">${MF.map(([k,t])=>`<button data-of="${k}">${t}</button>`).join('')}</div><div id="olist">${P.S.map((s,i)=>{const w=s.e.join(' ').split(/\s+/),A=[],Z=[];let h='',g=false;
+      M[i].forEach((m,k)=>{if(!g){h+='<span class="mg">';g=true}if(m[6]&&w[k+1])(m[3]&4?Z:A).push(cl(w[k])+' '+cl(w[k+1]));h+=`<span class="mx k${m[2]}">${mline(m[4])}<b>${mword(w[k],m)}</b></span>`;if(m[3]&1)h+='<i class="ml"></i>';else{if(m[3]&2)h+='<span class="mb">／</span>';h+='</span>';g=false}});
+      return `<div class="ms" data-ms="${i}"><div class="mt" data-mt="${i}">${h}${g?'</span>':''}</div>${A.length?`<p class="mn">× ほとんど聞こえない：${E(A.join('、'))}</p>`:''}${Z.length?`<p class="mn">× 似た音が続くので1回だけ言う：${E(Z.join('、'))}</p>`:''}<div class="row">${aud('s'+i)}</div></div>`}).join('')}</div>`;oflag();omark();lamp()},()=>{if(P.n===n&&$('obd'))$('obd').innerHTML='<p style="margin-top:12px">印を読み込めませんでした。通信を確かめて、もう一度「出す」を押してください。</p>'})}
+function oflag(){if(!$('olist'))return;$('olist').className=[...mon].map(k=>'f-'+k).join(' ');document.querySelectorAll('[data-of]').forEach(b=>b.setAttribute('aria-pressed',mon.has(b.dataset.of)))}
+const omark=()=>document.querySelectorAll('.ms').forEach((x,i)=>x.classList.toggle('on',i===mc));
+/* 読んでいる語に下線を引く。1文だけの再生にも、上のプレーヤーの通し再生にも合わせる。声は音声ファイルの頭から約0.1秒後に始まる */
+setInterval(()=>{if(!$('olist')||mst!==P.n)return;let i=-1,t=0;
+  if(au&&!au.sp&&!au.w&&/^s\d+$/.test(au.y)){i=+au.y.slice(1);t=AE.currentTime}
+  else if(pk){const c=AB.get(P.n);if(c?.b){const K=keys('b0');let a=0;t=PL.currentTime;for(let q=0;q<K.length;q++){const l=c.b[K[q]].length/5000-(q<K.length-1?FC*.024:0);if(t<a+l||q===K.length-1){i=+K[q].slice(1);t-=a;break}a+=l}}}
+  if(i>=0&&i!==mc){mc=i;omark()}
+  const M=MC.get(P.n);if(!M)return;const X=document.querySelectorAll('.ms.on .mx');if(i<0){document.querySelectorAll('.mx.now').forEach(x=>x.classList.remove('now'));return}
+  M.then(m=>{const u=(t-.1)*100;X.forEach((x,k)=>{const w=m[mc]?.[k];x.classList.toggle('now',!!w&&w[1]>w[0]&&u>=w[0]&&u<w[1])})})},50);
 const deck=()=>`<div id="deck"><div class="row"><button class="go" data-z="play" id="pgo"></button><button data-z="back">3秒もどる</button><span id="ptm"></span></div>
   <div id="ptl" aria-hidden="true"><i id="pab"></i><i id="pps"></i></div><p id="pms" role="status"></p>
   <div class="row"><button data-z="last3" id="pl3">直前の3秒をくり返す</button><button data-z="off" id="pof" hidden>くり返しをやめる</button></div>
@@ -269,7 +303,7 @@ function draw(){hush();
   $('hist').setAttribute('aria-pressed',hist);$('steps').hidden=hist||list;
   if(hist||list){main.innerHTML=hist?history():listing();return}
   $('steps').innerHTML=ORD.map(i=>{const s=STEPS[i],l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${t?'done':''}" aria-pressed="${i===step}">${nth(i)} ${s[0]}<small>${s[1]}</small><em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
-  main.innerHTML=[trans,words,qa,listen,again][step]();clips(P.n).then(pui,()=>{});pui();if(step===0&&!full)paint(1);
+  main.innerHTML=[trans,words,qa,listen,again][step]();clips(P.n).then(pui,()=>{});pui();if(step===4)odraw();if(step===0&&!full)paint(1);
 }
 const days=()=>Object.keys(kv).filter(k=>k[0]==='d').map(k=>k.slice(1)).sort();
 const lastDone=(n,s)=>days().filter(d=>dget(d,n+'d'+s)).pop();
@@ -311,7 +345,7 @@ const sit=()=>P.S.some(s=>s.g==='S')?`<div class="ex" style="margin-block:14px">
 const listen=()=>`<h2>英文を見ずに、通しで聞く</h2>${sit()}
 <ol class="do"><li>${P.pt===3?'状況を読み、何を聞き取ればよいか考える':'「再生」を押す'}</li><li>止めずに1〜2回聞き、話の大筋だけつかむ</li><li>聞き取れない所があっても、ここでは気にせず次へ進む</li></ol>${deck()}${next('次へ：問題')}`;
 function again(){const b=stuck(),last=D[D.indexOf(P)+1];return `<h2>文字を見ずに、もう一度聞く</h2>
-<ol class="do"><li>${b.length?'下の「つまった」文を、聞き取れるまで繰り返し聞く':'つまった文はありません。あれば、ここに並びます'}</li><li>通しで聞き、聞こえた順に意味を取る</li><li>日本語訳を開き、自分の理解と比べる</li></ol>${deck()}
+<ol class="do"><li>${b.length?'下の「つまった」文を、聞き取れるまで繰り返し聞く':'つまった文はありません。あれば、ここに並びます'}</li><li>通しで聞き、聞こえた順に意味を取る</li><li>日本語訳を開き、自分の理解と比べる</li></ol>${deck()}${oto()}
 ${b.map(i=>`<div class="sen"><div class="en">${i+1}. ${senEn(P.S[i])}</div><div class="row">${aud('s'+i)}</div></div>`).join('')}
 <details><summary>日本語訳を見る</summary>${P.S.map(s=>`<p style="margin-bottom:8px">${s.j.map(E).join(' ')}</p>`).join('')}</details>
 ${next(last?`次へ：${lab(last)}`:'学習の記録を見る')}
@@ -377,9 +411,13 @@ const A={fwd(){stop();if(ci===P.S[si].e.length-1)ci++;fwd();paint()},back(){stop
   all(){nav('#list')},
   hist(){nav('#history')},
   reset(){if(!arm){arm=true;draw();return}for(const k in kv['p'+P.n]||{})put(k,null);go(P.n,3)}};
+document.addEventListener('click',e=>{const m=e.target.closest('[data-mt]');if(m)say('s'+m.dataset.mt,String(AF[0][0]))});
 document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(!b){if(e.target.closest('#board')){hush();toggle()}return}
-  const d=b.dataset;if(d.z){pz(d.z);return}if(d.y){say(d.y,d.f);return}if(!(d.a==='bad'||d.ja||d.en||d.v||d.j))hush();
+  const d=b.dataset;if(d.z){pz(d.z);return}if(d.y){say(d.y,d.f);return}
+  if(d.of){mon.has(d.of)?mon.delete(d.of):mon.add(d.of);try{localStorage.setItem('eiken-listening-otof',[...mon].join(''))}catch(e){}oflag();return}
+  if(d.ot){mo=d.ot==='1';try{localStorage.setItem('eiken-listening-oto',d.ot)}catch(e){}document.querySelectorAll('[data-ot]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.ot==='1')===mo));$('obd').hidden=!mo;if(mo)odraw();else{$('obd').innerHTML='';mst=''}return}
+  if(!(d.a==='bad'||d.ja||d.en||d.v||d.j))hush();
   if(d.p)go(+d.p,3);else if(d.s)go(P.n,+d.s);else if(d.a)A[d.a]();
   else if(d.r){rv.add(+d.r);qs.add(+d.r);draw()}
   else if(d.q){const i=+d.q,k=+d.k;qs.add(i);put('q'+i,k);dput(P.n+'q'+i,k?null:0);draw()}
