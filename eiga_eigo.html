@@ -81,6 +81,9 @@ main{padding-block:24px 56px}
 .mn{display:none;margin-top:8px!important;color:var(--red);font-weight:700;font-size:15px}.f-d .mn{display:block}
 .ml{display:none;flex:none;width:.95em;height:.36em;margin:0 -.2em 0 -.45em;position:relative;top:.42em;border:solid var(--red);border-width:0 0 2.5px;border-radius:0 0 50% 50%}.f-l .ml{display:block}.mb{display:none;color:var(--red);font-weight:800;margin-right:.3em}.f-b .mb{display:inline}
 .mx svg{display:none;position:absolute;left:0;top:0;width:100%;height:46px;overflow:visible}.f-p .mx{padding-top:46px}.f-p .mx svg{display:block}.mx polyline{fill:none;stroke:var(--red);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+/* 「訳す」の盤面に重ねる音の印（青い地の上なので、色を変える） */
+#tfl:empty{display:none}.sen .ms{padding:0;border:0}.mc_{color:var(--mute);margin-right:.3em}.mx .mw{font-weight:500}.f-k .k0 .mw{font-size:.84em;font-weight:400}
+#flow.mk .u:not(.now),#flow.mk .u+.u::before{display:none}#flow .mt{grid-column:2;font-size:22px;cursor:inherit}#flow.f-k .k2 u{color:#ffe28a}#flow.f-k .k0 .mw{color:#c3d0fa}#flow .mx polyline{stroke:#ff9c92}#flow .ml{border-color:#ff9c92}#flow .mb{color:#ff9c92}#flow.f-d .mx s{color:#a9baf2}#flow.f-d .mx s::before,#flow.f-d .mx s::after{background:#ff9c92}
 .sen{padding-block:14px;border-top:1px solid var(--line)}
 .sen .en{font-size:19px;line-height:1.6}.sen i{color:var(--red);font-style:normal;font-weight:700}
 .sen button{margin-top:6px}
@@ -265,20 +268,38 @@ function odraw(){const o=$('obd');if(!o||!mo)return;const n=P.n;mst=mst===n+pv?m
     $('obd').innerHTML=`<div id="ofs">${MF.map(([k,t])=>`<button data-of="${k}">${t}</button>`).join('')}</div><div id="olist">${P.S.map((s,i)=>{const w=s.e.join(' ').split(/\s+/),A=[],Z=[];let h='',g=false;
       M[i].forEach((m,k)=>{if(!g){h+='<span class="mg">';g=true}if(m[6]&&w[k+1])(m[3]&4?Z:A).push(cl(w[k])+' '+cl(w[k+1]));h+=`<span class="mx k${m[2]}">${mline(m[4])}<b>${mword(w[k],m)}</b></span>`;if(m[3]&1)h+='<i class="ml"></i>';else{if(m[3]&2)h+='<span class="mb">／</span>';h+='</span>';g=false}});
       return `<div class="ms" data-ms="${i}">${who(s)}<div class="mt" data-mt="${i}">${h}${g?'</span>':''}</div>${A.length?`<p class="mn">× ほとんど聞こえない：${E(A.join('、'))}</p>`:''}${Z.length?`<p class="mn">× 似た音が続くので1回だけ言う：${E(Z.join('、'))}</p>`:''}<div class="row">${AF.map(([f,t])=>`<button data-mk="${i}" data-f="${f}">${t}</button>`).join('')}</div></div>`}).join('')}</div>`;oflag();omark();mlamp()},()=>{if(P.n===n&&$('obd'))$('obd').innerHTML='<p style="margin-top:12px">印を読み込めませんでした。通信を確かめて、もう一度「出す」を押してください。</p>'})}
-function oflag(){if(!$('olist'))return;$('olist').className=[...mon].map(k=>'f-'+k).join(' ');document.querySelectorAll('[data-of]').forEach(b=>b.setAttribute('aria-pressed',mon.has(b.dataset.of)))}
+function oflag(){['olist','flow'].forEach(i=>{const e=$(i);if(e)MF.forEach(([k])=>e.classList.toggle('f-'+k,mon.has(k)))});document.querySelectorAll('[data-of]').forEach(b=>b.setAttribute('aria-pressed',mon.has(b.dataset.of)))}
 const omark=()=>document.querySelectorAll('.ms').forEach((x,i)=>x.classList.toggle('on',i===mc));
 /* 1セリフだけ聞く。会話版はセリフごとの音声、はっきり版は会話全体の音声のその部分を鳴らす（po=[セリフ,速さ,終わり]） */
 let po=null;const rt=()=>po?po[1]:pr;
-function mplay(i,f){const on=po?po[0]===i&&po[1]===f:au&&au.y==='s'+i&&+au.f===f;if(pv==='f'){po=null;say('s'+i,String(f));return}
+function mplay(i,f){if(step===TS){say('s'+i,String(f));return}const on=po?po[0]===i&&po[1]===f:au&&au.y==='s'+i&&+au.f===f;if(pv==='f'){po=null;say('s'+i,String(f));return}
   hush();if(on)return;pa=pb=null;po=[i,f,tm()[i][1]+.12];pplay(Math.max(0,tm()[i][0]-.05))}
 function mlamp(){document.querySelectorAll('[data-mk]').forEach(b=>{const i=+b.dataset.mk,f=+b.dataset.f,on=po?po[0]===i&&po[1]===f&&(pk||pw):!!au&&au.y==='s'+i&&+au.f===f;b.setAttribute('aria-pressed',!!on);b.textContent=on?'止める':AF.find(x=>+x[0]===f)[1]})}
+/* 「訳す」に重ねる音の印。1文ずつ＝盤面のかたまりに、全文＝各文に描く。mrow(語,印,始め,終わり,かたまりの切れ目,タグ) */
+let mtt=false;const MR={},TS=2;try{mtt=localStorage.getItem('eiga-eigo-otot')==='1'}catch(e){}
+const mpick=Z=>Z.f,mclean=w=>w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9’]+$/g,'');
+function mrow(w,M,a,b,cut,T){let h='',g=false;const B=T==='span'?'b':'m-b';for(let k=a;k<b;k++){const m=M[k],end=k===b-1,c=cut?.has(k+1);if(!g){h+=`<${T} class="mg">`;g=true}
+  h+=`<${T} class="mx k${m[2]}">${mline(m[4])}<${B} class="mw">${mword(w[k],m)}</${B}></${T}>`;if(m[3]&1&&!end&&!c){h+='<i class="ml"></i>';continue}
+  if(m[3]&2&&!(end&&!cut))h+=`<${T} class="mb">／</${T}>`;h+=`</${T}>`;g=false;if(c)h+=`<${T} class="mc_">/</${T}>`}return h+(g?`</${T}>`:'')}
+const mnote=(w,M)=>{const A=[],Z=[];M.forEach((m,k)=>{if(m[6]&&w[k+1])(m[3]&4?Z:A).push(mclean(w[k])+' '+mclean(w[k+1]))});return (A.length?`<p class="mn">× ほとんど聞こえない：${E(A.join('、'))}</p>`:'')+(Z.length?`<p class="mn">× 似た音が続くので1回だけ言う：${E(Z.join('、'))}</p>`:'')};
+const mcut=s=>{let n=0;return s.e.map(e=>n+=e.trim().split(/\s+/).length)};
+const tbar=()=>`<div class="row" style="margin-top:12px"><span class="mute">音の印</span><button data-tt="1">出す</button><button data-tt="0">出さない</button></div><div id="tfl"></div>`;
+/* 盤面：かたまりごとの英文を、印つきの英文に置きかえる */
+function tboard(){const M=mtt&&MR[P.n]&&mpick(MR[P.n])[si];if(!$('flow'))return;$('flow').classList.toggle('mk',!!M);if(!M)return;const s=P.S[si],w=s.e.join(' ').split(/\s+/),c=mcut(s);
+  [...$('flow').children].forEach((u,i)=>{const b=u.querySelector(':scope>b');if(!b)return;const d=document.createElement('div');d.className='mt';d.innerHTML=mrow(w,M,i?c[i-1]:0,c[i],null,'m-g');b.replaceWith(d)})}
+function tdraw(){if(step!==TS||!$('tfl'))return;document.querySelectorAll('[data-tt]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.tt==='1')===mtt));if(!mtt){$('tfl').innerHTML='';return}
+  const n=P.n;$('tfl').innerHTML=`<div id="ofs">${MF.map(([k,t])=>`<button data-of="${k}">${t}</button>`).join('')}</div>${full?'<p class="mute" style="margin-top:8px">灰色の / は訳のかたまり、赤い ／ は声の区切りです。英文を押すと聞けます。</p>':''}`;oflag();
+  mload(n).then(Z=>{MR[n]=Z;if(P.n!==n||step!==TS||!mtt)return;if(!full){tboard();return}
+    const M=mpick(Z),L=[...document.querySelectorAll('.sen')];if(L.length!==P.S.length||!L[0].querySelector('.en'))return;L[0].parentElement.id='olist';mc=0;mst=n+'f';
+    L.forEach((x,i)=>{const o=x.querySelector('.en'),s=P.S[i],w=s.e.join(' ').split(/\s+/),c=mcut(s),k=o.querySelector('.who'),d=document.createElement('div');d.className='ms';d.dataset.ms=i;d.innerHTML=(k?k.outerHTML:'')+`<div class="mt" data-mt="${i}">${mrow(w,M[i],0,w.length,new Set(c.slice(0,-1)),'span')}</div>${mnote(w,M[i])}`;o.replaceWith(d)});oflag();omark()},
+  ()=>{if(P.n===n&&$('tfl'))$('tfl').innerHTML='<p style="margin-top:8px">印を読み込めませんでした。通信を確かめて、もう一度「出す」を押してください。</p>'})}
 /* 読んでいる語に下線を引く。1セリフだけの再生にも、上のプレーヤーの通し再生にも合わせる */
-setInterval(()=>{if(!$('olist')||mst!==P.n+pv)return;mlamp();let i=-1,t=0;
-  if(au&&!au.sp&&!au.w&&/^s\d+$/.test(au.y)){i=+au.y.slice(1);t=AE.currentTime-.1}
+setInterval(()=>{const mv=step===TS?'f':pv;if(!$('olist')||mst!==P.n+mv)return;mlamp();let i=-1,t=0;
+  if(au&&!au.sp&&!au.w){const q=AB.get(P.n)?.m;if(q&&q.f===AE.src){const x=AE.currentTime;P.T[0].forEach((y,k)=>{if(y[0]<=x+.02)i=k});t=i<0?0:x-P.T[0][i][0]-.045}else{i=q?P.S.findIndex((_,k)=>q['s'+k]===AE.src):-1;t=AE.currentTime-.1}}
   else if(pk){i=lineAt(PL.currentTime);t=PL.currentTime-tm()[i][0]-.045}
   if(i>=0&&i!==mc){mc=i;omark()}
   const M=MC.get(P.n);if(!M)return;if(i<0){document.querySelectorAll('.mx.now').forEach(x=>x.classList.remove('now'));return}
-  const X=document.querySelectorAll('.ms .mx.now'),Y=document.querySelectorAll('.ms.on .mx'),v=pv;M.then(m=>{const u=t*100;X.forEach(x=>{if(!x.closest('.on'))x.classList.remove('now')});Y.forEach((x,k)=>{const w=m[v][mc]?.[k];x.classList.toggle('now',!!w&&u>=w[0]&&u<w[1])})})},50);
+  const X=document.querySelectorAll('.ms .mx.now'),Y=document.querySelectorAll('.ms.on .mx'),v=mv;M.then(m=>{const u=t*100;X.forEach(x=>{if(!x.closest('.on'))x.classList.remove('now')});Y.forEach((x,k)=>{const w=m[v][mc]?.[k];x.classList.toggle('now',!!w&&u>=w[0]&&u<w[1])})})},50);
 const deck=full=>`<div id="deck"><div class="row"><button class="go" data-z="play" id="pgo"></button><button data-z="back">3秒もどる</button><span id="ptm"></span></div>
   <div id="ptl" aria-hidden="true"><i id="pab"></i><i id="pps"></i></div><p id="pms" role="status"></p>
   <div class="row"><button data-z="ver:f">会話版</button><button data-z="ver:k">はっきり版</button></div>
@@ -330,7 +351,7 @@ function draw(){hush();
   $('hist').setAttribute('aria-pressed',hist);$('steps').hidden=hist||list;
   if(hist||list){main.innerHTML=hist?history():listing();return}
   $('steps').innerHTML=STEPS.map((s,i)=>{const l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${t?'done':''}" aria-pressed="${i===step}">${i+1} ${s[0]}<small>${s[1]}</small><em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
-  main.innerHTML=[listen,quiz,trans,words,again][step]();clips(P.n).catch(()=>{});if(step===2&&!full)paint(1);if(step===4){psubs();odraw()}pui();
+  main.innerHTML=[listen,quiz,trans,words,again][step]();clips(P.n).catch(()=>{});if(step===2&&!full)paint(1);tdraw();if(step===4){psubs();odraw()}pui();
 }
 const days=()=>Object.keys(kv).filter(k=>k[0]==='d').map(k=>k.slice(1)).sort();
 const lastDone=(n,s)=>days().filter(d=>dget(d,n+'d'+s)).pop();
@@ -372,7 +393,7 @@ function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">英�
   `<button data-a="requiz">問題を解き直す</button>`+next('次へ：訳す')}
 function trans(){
   const top=`<h2>かたまりごとに、頭から訳す</h2><p class="mute">自動で進みます。<span id="guide">${guide()}</span>追いつけないセリフは「つまった」を押してください。</p>
-  <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1セリフずつ</button><button data-a="full" aria-pressed="${full}">全部</button></div>`;
+  <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1セリフずつ</button><button data-a="full" aria-pressed="${full}">全部</button></div>${full?tbar():''}`;
   if(full)return top+`<div class="row" style="margin-top:16px">${aud('a','会話 ')}</div><div style="margin-top:12px">`+P.S.map((s,i)=>`<div class="sen"><div class="en">${who(s)}${senEn(s)}</div><div class="row">${aud('s'+i)}</div><button data-j="${i}">訳を見る</button><p hidden>${s.j.map(E).join(' <i>/</i> ')}<br><span class="mute">${E(s.s)}</span></p></div>`).join('')+`</div>`+
     `<details><summary>日本語訳をまとめて見る</summary>${P.paras.map(p=>`<p style="margin-bottom:6px">${E(p)}</p>`).join('')}</details>`+next('次へ：表現');
   return top+`<div class="row" style="margin-top:12px"><button class="go" data-a="auto" id="pp"></button><button data-a="bad" id="bad"></button><button data-a="back">1つ戻る</button><button data-a="fwd">1つ進む</button></div>
@@ -381,12 +402,13 @@ function trans(){
   <div id="board"><div class="row" style="justify-content:space-between"><span id="pa"></span><span id="no"></span></div><div id="flow" class="${ja?'':'noja'}"></div></div>
   <div class="row" style="margin-bottom:12px">${aud('s')}<span class="mute">今のセリフを、くだけた話し方のまま読みます</span></div>
   <details id="str"><summary>言い方のポイントを見る</summary><p class="memo st" style="display:block"></p></details>
-  <div id="chips" aria-label="セリフを選ぶ"></div>
+  ${tbar()}
+  <div id="chips" style="margin-top:14px" aria-label="セリフを選ぶ"></div>
   <p class="mute" style="margin-top:8px">赤枠は「つまった」セリフ、色付きは「つまった」を押さずに読み終えたセリフです。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：表現')}
 /* 自動再生中はボタンを作り直さず、変わった所だけ描く */
 function paint(all){const S=P.S[si];if(!$('flow'))return;
   if(all){$('pa').textContent=S.w;$('no').textContent=`${si+1} / ${P.S.length}`;
-    $('flow').innerHTML=S.e.map((e,i)=>`<div class="u"><b>${E(e)}</b><span>${E(S.j[i])}</span></div>`).join('');
+    $('flow').innerHTML=S.e.map((e,i)=>`<div class="u"><b>${E(e)}</b><span>${E(S.j[i])}</span></div>`).join('');tboard();
     document.querySelector('#str .st').textContent=S.s;
     $('chips').innerHTML=P.S.map((s,i)=>{const r=get('s'+i);return `<button data-i="${i}" class="${r===1?'ok':r===0?'ng':''}" aria-pressed="${i===si}" aria-label="${i+1}番目${r===1?' 読み終えた':r===0?' つまった':''}">${i+1}</button>`}).join('');
     const n=stuck().length;if($('tr'))$('tr').textContent=trouble();$('ngb').innerHTML=n||ng?`<button data-a="ng" aria-pressed="${ng}" style="margin-top:8px">つまったセリフだけ練習（${n}）</button>`:''}
@@ -442,6 +464,7 @@ document.addEventListener('click',e=>{const m=e.target.closest('[data-mt]');if(m
 document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(!b){if(e.target.closest('#board')){hush();toggle()}return}
   const d=b.dataset;if(d.z){pz(d.z);return}if(d.y){say(d.y,d.f);return}if(d.mk){mplay(+d.mk,+d.f);return}
+  if(d.tt){mtt=d.tt==='1';try{localStorage.setItem('eiga-eigo-otot',d.tt)}catch(e){}if(full)draw();else{tdraw();if(!mtt)paint(1)}return}
   if(d.of){mon.has(d.of)?mon.delete(d.of):mon.add(d.of);try{localStorage.setItem('eiga-eigo-otof',[...mon].join(''))}catch(e){}oflag();return}
   if(d.ot){mo=d.ot==='1';try{localStorage.setItem('eiga-eigo-oto',d.ot)}catch(e){}document.querySelectorAll('[data-ot]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.ot==='1')===mo));$('obd').hidden=!mo;if(mo)odraw();else{$('obd').innerHTML='';delete $('obd').dataset.n;mst=''}return}
   if(!(d.a==='bad'||d.ja||d.v||d.j))hush();

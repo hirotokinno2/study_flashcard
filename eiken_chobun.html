@@ -68,6 +68,17 @@ main{padding-block:24px 56px}
 #chips button{min-width:44px;padding:4px}
 #chips .ok{background:var(--soft);border-color:var(--link)}#chips .ng{border-color:var(--red);color:var(--red);border-width:2.5px}
 #chips [aria-pressed=true]{background:var(--blue);color:#fff}
+#oto{border-top:3px solid var(--blue);margin-top:24px;padding-top:18px}#oto h3{margin:0 0 6px;font-size:19px}#ofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin-top:12px}#ofs button{padding-inline:6px}
+.ms{padding-block:18px;border-bottom:1px solid var(--line)}.mt{display:flex;flex-wrap:wrap;align-items:baseline;row-gap:10px;font-family:Literata,Georgia,serif;font-size:23px;line-height:1.35;cursor:pointer}.ms .row{margin-top:10px}
+.mg{display:inline-flex;align-items:baseline}.mx{display:inline-block;position:relative;margin-right:.3em}.mx b{font-weight:500}.mx.now b{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:7px}
+.mx u,.mx s{text-decoration:none}.f-k .k2 u{font-weight:800;color:var(--link);font-size:1.12em}.f-k .k0 b{font-size:.84em;font-weight:400;color:var(--mute)}
+.f-d .mx s{position:relative;display:inline-block;color:color-mix(in srgb,var(--mute) 60%,transparent);font-weight:400;margin-inline:.06em}.f-d .mx s::before,.f-d .mx s::after{content:"";position:absolute;left:50%;top:-.02em;width:.42em;height:2.5px;background:var(--red);transform:translate(-50%,-50%) rotate(45deg)}.f-d .mx s::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.mn{display:none;margin-top:8px!important;color:var(--red);font-weight:700;font-size:15px}.f-d .mn{display:block}
+.ml{display:none;flex:none;width:.95em;height:.36em;margin:0 -.2em 0 -.45em;position:relative;top:.42em;border:solid var(--red);border-width:0 0 2.5px;border-radius:0 0 50% 50%}.f-l .ml{display:block}.mb{display:none;color:var(--red);font-weight:800;margin-right:.3em}.f-b .mb{display:inline}
+.mx svg{display:none;position:absolute;left:0;top:0;width:100%;height:46px;overflow:visible}.f-p .mx{padding-top:46px}.f-p .mx svg{display:block}.mx polyline{fill:none;stroke:var(--red);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+/* 「訳す」の盤面に重ねる音の印（青い地の上なので、色を変える） */
+#tfl:empty{display:none}.sen .ms{padding:0;border:0}.mc_{color:var(--mute);margin-right:.3em}.mx .mw{font-weight:500}.f-k .k0 .mw{font-size:.84em;font-weight:400}
+#flow.mk .u:not(.now),#flow.mk .u+.u::before{display:none}#flow .mt{grid-column:2;font-size:22px;cursor:inherit}#flow.f-k .k2 u{color:#ffe28a}#flow.f-k .k0 .mw{color:#c3d0fa}#flow .mx polyline{stroke:#ff9c92}#flow .ml{border-color:#ff9c92}#flow .mb{color:#ff9c92}#flow.f-d .mx s{color:#a9baf2}#flow.f-d .mx s::before,#flow.f-d .mx s::after{background:#ff9c92}
 .sen{padding-block:14px;border-top:1px solid var(--line)}
 .sen .en{font-size:19px;line-height:1.6}.sen i{color:var(--red);font-style:normal;font-weight:700}
 .sen button{margin-top:6px}
@@ -166,7 +177,7 @@ const qbar=y=>`<div class="row" style="margin-top:14px"><span class="mute">問�
 const guide=()=>ja?'英語が出たら、訳が出る前に頭の中で意味を取ります。':'英語だけが出ます。頭の中で意味を取り、確かめたいときは和訳を「出す」にします。';
 const stop=()=>{clearTimeout(run);run=null};
 const rest=()=>{stop();flush()};
-function route(){hush();preset();qs.clear();flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
+function route(){hush();preset();mst='';mc=0;qs.clear();flush();hist=location.hash==='#history';list=location.hash==='#list';if(list){stop();draw();return}
   if(hist){stop();hd=today();hm=hd.slice(0,7);draw();return}
   const m=/^#p(\d+)-s(\d)$/.exec(location.hash);stop();
   P=D.find(p=>p.n==m?.[1])||recent();step=m?Math.min(4,Math.max(0,m[2]-1)):0;
@@ -242,6 +253,50 @@ function pplay(t){if(au)hush();if(t!=null)ppos=t;pm='';const key=P.n,on=()=>pw==
   PL.src=HUSH;pkey='';PL.play().catch(()=>{});pui();clips(P.n).then(go_,()=>{if(on()){pw=false;pm='音声を読み込めませんでした。通信を確かめて、もう一度押してください。';pui()}})}
 function ptick(){if(pb!==null&&PL.currentTime>=pb)PL.currentTime=pa;else if(PL.ended){if(pb!==null){PL.currentTime=pa;PL.play().catch(()=>{})}else{pstop();ppos=0}}pui()}
 const now_=()=>pk?PL.currentTime:ppos;
+/* 音の印（5 聞き直す）：音声を測って自動で付けた印。題ごとに暗号化して eiken_chobun_m.bin に入れてある。MI={題:[位置,長さ]}。
+   1語=[始まり,終わり(1/100秒),2強い/1ふつう/0弱い,1つながり+2区切り+4似た音が続く,高さ(0〜y),強い音節の範囲,消える文字の範囲] */
+const MI={"1":[0,2686],"2":[2686,2840],"3":[5526,2919],"4":[8445,3121],"5":[11566,3049],"6":[14615,2961],"7":[17576,3090],"8":[20666,3040],"9":[23706,3130],"10":[26836,3152],"11":[29988,2930],"12":[32918,2952],"13":[35870,2977],"14":[38847,3939],"15":[42786,2961],"16":[45747,3253],"17":[49000,2324],"18":[51324,2437],"19":[53761,2893],"20":[56654,3444],"21":[60098,3035],"22":[63133,3027],"23":[66160,3358],"24":[69518,3069],"25":[72587,2954],"26":[75541,3009],"27":[78550,2917],"28":[81467,3177],"29":[84644,3376],"30":[88020,3516],"31":[91536,3048],"32":[94584,3020],"33":[97604,2949],"34":[100553,2394],"35":[102947,2701],"36":[105648,3001],"37":[108649,3252],"38":[111901,3015],"39":[114916,2878],"40":[117794,3083],"41":[120877,2926],"42":[123803,3179],"43":[126982,2964],"44":[129946,3417],"45":[133363,2824],"46":[136187,2879],"47":[139066,3436],"48":[142502,2947],"49":[145449,2266],"50":[147715,2576],"51":[150291,2814],"52":[153105,2916],"53":[156021,2895],"54":[158916,3177],"55":[162093,3183],"56":[165276,2904],"57":[168180,2863],"58":[171043,3220],"59":[174263,3369],"60":[177632,2773],"61":[180405,2851],"62":[183256,3717],"63":[186973,2934],"64":[189907,4030],"65":[193937,2361],"66":[196298,2403],"67":[198701,2957],"68":[201658,2897],"69":[204555,2929],"70":[207484,3163],"71":[210647,3176],"72":[213823,2876],"73":[216699,2786],"74":[219485,3569],"75":[223054,2870],"76":[225924,3566],"77":[229490,3074],"78":[232564,3581],"79":[236145,3453],"80":[239598,3332]};
+const MF=[['k','強弱'],['l','つながり'],['b','区切り ／'],['d','消える音 ×'],['p','高さの線']],MC=new Map(),mon=new Set('klbdp');let mo=false,mc=0,mst='';
+try{mo=localStorage.getItem('eiken-chobun-oto')==='1';const v=localStorage.getItem('eiken-chobun-otof');if(v!==null){mon.clear();[...v].forEach(c=>mon.add(c))}}catch(e){}
+const mload=n=>{if(!MC.has(n))MC.set(n,fetch('eiken_chobun_m.bin',{headers:{Range:`bytes=${MI[n][0]}-${MI[n][0]+MI[n][1]-1}`},cache:'no-store'}).then(async r=>{if(!r.ok)throw 0;let b=await r.arrayBuffer();if(r.status===200)b=b.slice(MI[n][0],MI[n][0]+MI[n][1]);
+  const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},CK,b.slice(12));return JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text())}).catch(e=>{MC.delete(n);throw e}));return MC.get(n)};
+const mword=(w,m)=>{let h='',a='';const y=m[2]===2&&m[5],x=m[6],end=()=>[...a].reverse().map(z=>`</${z}>`).join('');[...w].forEach((c,i)=>{const t=(y&&i>=y[0]&&i<y[1]?'u':'')+(x&&i>=x[0]&&i<x[1]?'s':'');if(t!==a){h+=end()+[...t].map(z=>`<${z}>`).join('');a=t}h+=E(c)});return h+end()};
+/* 高さの線：上が高い声。声の出ていない所で切れる */
+const mline=c=>{const L=[[]];[...c].forEach((v,i)=>{if(v==='.')L.push([]);else L.at(-1).push(`${(i/(c.length-1)*100).toFixed(1)},${(42-parseInt(v,36)/34*38).toFixed(1)}`)});return `<svg viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true">${L.filter(a=>a.length>1).map(a=>`<polyline points="${a.join(' ')}"/>`).join('')}</svg>`};
+const oto=()=>`<section id="oto"><h3>音の印</h3><p class="mute">強く読む所、つながる音、消える音、声の高さを、英文に書き込んで見せます。先に耳だけで聞いてから出しましょう。</p>
+  <div class="row" style="margin-top:12px"><button data-ot="1" aria-pressed="${mo}">出す</button><button data-ot="0" aria-pressed="${!mo}">出さない</button></div><div id="obd" ${mo?'':'hidden'}></div></section>`;
+function odraw(){const o=$('obd');if(!o||!mo)return;const n=P.n;mst=mst===n?n:'';if(mst!==n){mc=0;o.innerHTML='<p class="mute" style="margin-top:12px">印を読み込んでいます</p>'}
+  mload(n).then(M=>{if(P.n!==n||!$('obd')||!mo)return;mst=n;const cl=w=>w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9’]+$/g,'');
+    $('obd').innerHTML=`<div id="ofs">${MF.map(([k,t])=>`<button data-of="${k}">${t}</button>`).join('')}</div><div id="olist">${P.S.map((s,i)=>{const w=s.e.join(' ').split(/\s+/),A=[],Z=[];let h='',g=false;
+      M[i].forEach((m,k)=>{if(!g){h+='<span class="mg">';g=true}if(m[6]&&w[k+1])(m[3]&4?Z:A).push(cl(w[k])+' '+cl(w[k+1]));h+=`<span class="mx k${m[2]}">${mline(m[4])}<b>${mword(w[k],m)}</b></span>`;if(m[3]&1)h+='<i class="ml"></i>';else{if(m[3]&2)h+='<span class="mb">／</span>';h+='</span>';g=false}});
+      return `<div class="ms" data-ms="${i}"><div class="mt" data-mt="${i}">${h}${g?'</span>':''}</div>${A.length?`<p class="mn">× ほとんど聞こえない：${E(A.join('、'))}</p>`:''}${Z.length?`<p class="mn">× 似た音が続くので1回だけ言う：${E(Z.join('、'))}</p>`:''}<div class="row">${aud('s'+i)}</div></div>`}).join('')}</div>`;oflag();omark();lamp()},()=>{if(P.n===n&&$('obd'))$('obd').innerHTML='<p style="margin-top:12px">印を読み込めませんでした。通信を確かめて、もう一度「出す」を押してください。</p>'})}
+function oflag(){['olist','flow'].forEach(i=>{const e=$(i);if(e)MF.forEach(([k])=>e.classList.toggle('f-'+k,mon.has(k)))});document.querySelectorAll('[data-of]').forEach(b=>b.setAttribute('aria-pressed',mon.has(b.dataset.of)))}
+const omark=()=>document.querySelectorAll('.ms').forEach((x,i)=>x.classList.toggle('on',i===mc));
+/* 「訳す」に重ねる音の印。1文ずつ＝盤面のかたまりに、全文＝各文に描く。mrow(語,印,始め,終わり,かたまりの切れ目,タグ) */
+let mtt=false;const MR={},TS=2;try{mtt=localStorage.getItem('eiken-chobun-otot')==='1'}catch(e){}
+const mpick=Z=>Z,mclean=w=>w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9’]+$/g,'');
+function mrow(w,M,a,b,cut,T){let h='',g=false;const B=T==='span'?'b':'m-b';for(let k=a;k<b;k++){const m=M[k],end=k===b-1,c=cut?.has(k+1);if(!g){h+=`<${T} class="mg">`;g=true}
+  h+=`<${T} class="mx k${m[2]}">${mline(m[4])}<${B} class="mw">${mword(w[k],m)}</${B}></${T}>`;if(m[3]&1&&!end&&!c){h+='<i class="ml"></i>';continue}
+  if(m[3]&2&&!(end&&!cut))h+=`<${T} class="mb">／</${T}>`;h+=`</${T}>`;g=false;if(c)h+=`<${T} class="mc_">/</${T}>`}return h+(g?`</${T}>`:'')}
+const mnote=(w,M)=>{const A=[],Z=[];M.forEach((m,k)=>{if(m[6]&&w[k+1])(m[3]&4?Z:A).push(mclean(w[k])+' '+mclean(w[k+1]))});return (A.length?`<p class="mn">× ほとんど聞こえない：${E(A.join('、'))}</p>`:'')+(Z.length?`<p class="mn">× 似た音が続くので1回だけ言う：${E(Z.join('、'))}</p>`:'')};
+const mcut=s=>{let n=0;return s.e.map(e=>n+=e.trim().split(/\s+/).length)};
+const tbar=()=>`<div class="row" style="margin-top:12px"><span class="mute">音の印</span><button data-tt="1">出す</button><button data-tt="0">出さない</button></div><div id="tfl"></div>`;
+/* 盤面：かたまりごとの英文を、印つきの英文に置きかえる */
+function tboard(){const M=mtt&&MR[P.n]&&mpick(MR[P.n])[si];if(!$('flow'))return;$('flow').classList.toggle('mk',!!M);if(!M)return;const s=P.S[si],w=s.e.join(' ').split(/\s+/),c=mcut(s);
+  [...$('flow').children].forEach((u,i)=>{const b=u.querySelector(':scope>b');if(!b)return;const d=document.createElement('div');d.className='mt';d.innerHTML=mrow(w,M,i?c[i-1]:0,c[i],null,'m-g');b.replaceWith(d)})}
+function tdraw(){if(step!==TS||!$('tfl'))return;document.querySelectorAll('[data-tt]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.tt==='1')===mtt));if(!mtt){$('tfl').innerHTML='';return}
+  const n=P.n;$('tfl').innerHTML=`<div id="ofs">${MF.map(([k,t])=>`<button data-of="${k}">${t}</button>`).join('')}</div>${full?'<p class="mute" style="margin-top:8px">灰色の / は訳のかたまり、赤い ／ は声の区切りです。英文を押すと聞けます。</p>':''}`;oflag();
+  mload(n).then(Z=>{MR[n]=Z;if(P.n!==n||step!==TS||!mtt)return;if(!full){tboard();return}
+    const M=mpick(Z),L=[...document.querySelectorAll('.sen')];if(L.length!==P.S.length||!L[0].querySelector('.en'))return;L[0].parentElement.id='olist';mc=0;mst=n;
+    L.forEach((x,i)=>{const o=x.querySelector('.en'),s=P.S[i],w=s.e.join(' ').split(/\s+/),c=mcut(s),k=o.querySelector('.who'),d=document.createElement('div');d.className='ms';d.dataset.ms=i;d.innerHTML=(k?k.outerHTML:'')+`<div class="mt" data-mt="${i}">${mrow(w,M[i],0,w.length,new Set(c.slice(0,-1)),'span')}</div>${mnote(w,M[i])}`;o.replaceWith(d)});oflag();omark()},
+  ()=>{if(P.n===n&&$('tfl'))$('tfl').innerHTML='<p style="margin-top:8px">印を読み込めませんでした。通信を確かめて、もう一度「出す」を押してください。</p>'})}
+/* 読んでいる語に下線を引く。1文だけの再生にも、上のプレーヤーの通し再生にも合わせる。声は音声ファイルの頭から約0.1秒後に始まる */
+setInterval(()=>{if(!$('olist')||mst!==P.n)return;let i=-1,t=0;
+  if(au&&!au.sp&&!au.w){const q=AB.get(P.n)?.m;i=q?P.S.findIndex((_,k)=>q['s'+k]===AE.src):-1;t=AE.currentTime}
+  else if(pk){const c=AB.get(P.n);if(c?.b){const K=keys('a0');let a=0;t=PL.currentTime;for(let q=0;q<K.length;q++){const l=c.b[K[q]].length/5000-(q<K.length-1?FC*.024:0);if(t<a+l||q===K.length-1){i=+K[q].slice(1);t-=a;break}a+=l}}}
+  if(i>=0&&i!==mc){mc=i;omark()}
+  const M=MC.get(P.n);if(!M)return;const X=document.querySelectorAll('.ms.on .mx');if(i<0){document.querySelectorAll('.mx.now').forEach(x=>x.classList.remove('now'));return}
+  M.then(m=>{const u=(t-.1)*100;X.forEach((x,k)=>{const w=m[mc]?.[k];x.classList.toggle('now',!!w&&w[1]>w[0]&&u>=w[0]&&u<w[1])})})},50);
 const deck=()=>`<div id="deck"><div class="row"><button class="go" data-z="play" id="pgo"></button><button data-z="back">3秒もどる</button><span id="ptm"></span></div>
   <div id="ptl" aria-hidden="true"><i id="pab"></i><i id="pps"></i></div><p id="pms" role="status"></p>
   <div class="row"><button data-z="last3" id="pl3">直前の3秒をくり返す</button><button data-z="off" id="pof" hidden>くり返しをやめる</button></div>
@@ -266,7 +321,7 @@ function draw(){hush();
   $('hist').setAttribute('aria-pressed',hist);$('steps').hidden=hist||list;
   if(hist||list){main.innerHTML=hist?history():listing();return}
   $('steps').innerHTML=ORD.map(i=>{const s=STEPS[i],l=lastDone(P.n,i),t=l===today();return `<li><button data-s="${i}" class="${s[1]=='別アプリ'?'app':''} ${t?'done':''}" aria-pressed="${i===step}">${nth(i)} ${s[0]}<small>${s[1]}</small><em>${t?'今日 済':l?l.slice(5).replace('-','/').replace(/^0/,'')+' 済':'未完了'}</em></button></li>`}).join('');
-  main.innerHTML=[listen,quiz,trans,words,again][step]();clips(P.n).then(pui,()=>{});pui();if(step===2&&!full)paint(1);
+  main.innerHTML=[listen,quiz,trans,words,again][step]();clips(P.n).then(pui,()=>{});pui();if(step===4)odraw();if(step===2&&!full)paint(1);tdraw();
 }
 const days=()=>Object.keys(kv).filter(k=>k[0]==='d').map(k=>k.slice(1)).sort();
 const lastDone=(n,s)=>days().filter(d=>dget(d,n+'d'+s)).pop();
@@ -308,7 +363,7 @@ function quiz(){return `<h2>聞いた内容で答える</h2><p class="mute">本�
   `<button data-a="requiz">問題を解き直す</button>`+next('次へ：単語')}
 function trans(){
   const top=`<h2>かたまりごとに、頭から訳す</h2><p class="mute">自動で進みます。<span id="guide">${guide()}</span>追いつけない文は「つまった」を押してください。</p>
-  <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1文ずつ</button><button data-a="full" aria-pressed="${full}">全文</button></div>`;
+  <div class="row" style="margin-top:14px"><button data-a="one" aria-pressed="${!full}">1文ずつ</button><button data-a="full" aria-pressed="${full}">全文</button></div>${full?tbar():''}`;
   if(full)return top+`<div class="row" style="margin-top:16px">${aud('a','全文 ')}</div><div style="margin-top:12px">`+P.S.map((s,i)=>`<div class="sen"><div class="en">${senEn(s)}</div><div class="row">${aud('s'+i)}</div><button data-j="${i}">訳を見る</button><p hidden>${s.j.map(E).join(' <i>/</i> ')}</p></div>`).join('')+`</div>`+
     `<details><summary>自然な日本語訳を見る</summary>${P.paras.map(p=>`<p style="margin-bottom:12px">${E(p)}</p>`).join('')}</details>`+next('次へ：聞き直す');
   return top+`<div class="row" style="margin-top:12px"><button class="go" data-a="auto" id="pp"></button><button data-a="bad" id="bad"></button><button data-a="back">1つ戻る</button><button data-a="fwd">1つ進む</button></div>
@@ -317,12 +372,13 @@ function trans(){
   <div id="board"><div class="row" style="justify-content:space-between"><span id="pa"></span><span id="no"></span></div><div id="flow" class="${ja?'':'noja'}"></div></div>
   <div class="row" style="margin-bottom:12px">${aud('s')}<span class="mute">今の文を読み上げます</span></div>
   <details id="str"><summary>文の構造を見る</summary><div class="st"></div></details>
-  <div id="chips" aria-label="文を選ぶ"></div>
+  ${tbar()}
+  <div id="chips" style="margin-top:14px" aria-label="文を選ぶ"></div>
   <p class="mute" style="margin-top:8px">赤枠は「つまった」文、色付きは「つまった」を押さずに読み終えた文です。盤面のタップかスペースキーで一時停止、←→で1つずつ動かせます。</p><div id="ngb"></div>`+next('次へ：聞き直す')}
 /* 自動再生中はボタンを作り直さず、変わった所だけ描く */
 function paint(all){const S=P.S[si];if(!$('flow'))return;
   if(all){$('pa').textContent=`第${S.p}段落`;$('no').textContent=`${si+1} / ${P.S.length} 文`;
-    $('flow').innerHTML=S.e.map((e,i)=>`<div class="u"><b>${E(e)}</b><span>${E(S.j[i])}</span></div>`).join('');
+    $('flow').innerHTML=S.e.map((e,i)=>`<div class="u"><b>${E(e)}</b><span>${E(S.j[i])}</span></div>`).join('');tboard();
     document.querySelector('#str .st').innerHTML=S.e.map((e,i)=>`<span class="en">${E(e)}</span><span>${E(S.s[i])}</span>`).join('');
     $('chips').innerHTML=P.S.map((s,i)=>{const r=get('s'+i);return `<button data-i="${i}" class="${r===1?'ok':r===0?'ng':''}" aria-pressed="${i===si}" aria-label="${i+1}文目${r===1?' 読み終えた':r===0?' つまった':''}">${i+1}</button>`}).join('');
     const n=stuck().length;if($('tr'))$('tr').textContent=trouble();$('ngb').innerHTML=n||ng?`<button data-a="ng" aria-pressed="${ng}" style="margin-top:8px">つまった文だけ練習（${n}）</button>`:''}
@@ -339,7 +395,7 @@ function words(){const left=P.V.filter((v,i)=>get('v'+i)!==1).length,v=P.V[vi];
   `<details ${vall?'open':''} id="vl"><summary>一覧で見る・戻す</summary><table><tbody>${P.V.map((v,i)=>`<tr><td class="en">${E(v[0])}</td><td>${E(v[1])}</td><td><button data-t="${i}" aria-pressed="${get('v'+i)===1}">${get('v'+i)===1?'覚えた':'まだ'}</button></td></tr>`).join('')}</tbody></table></details>`+next('次へ：訳す')}
 function again(){const b=stuck(),n=D[D.indexOf(P)+1];return `<h2>文字を見ずに、もう一度聞く</h2>
 <ol class="do"><li>${b.length?'下の「つまった」文を、聞き取れるまで繰り返し聞く':'つまった文はありません。あれば、ここに並びます'}</li><li><b class="en">${E(P.t)}</b> を通しで聞き、聞こえた順に意味を取る</li><li>要旨を開き、自分の理解と比べる</li></ol>
-${deck()}
+${deck()}${oto()}
 ${b.map(i=>`<div class="sen"><div class="en">${i+1}. ${senEn(P.S[i])}</div><div class="row">${aud('s'+i)}</div></div>`).join('')}
 <details><summary>要旨を見る</summary><p>${E(P.gist)}</p></details>
 ${next(n?`次へ：第${n.n}題`:'学習の記録を見る')}
@@ -373,9 +429,14 @@ const A={fwd(){stop();if(ci===P.S[si].e.length-1)ci++;fwd();paint()},back(){stop
   all(){nav('#list')},
   hist(){nav('#history')},
   reset(){if(!arm){arm=true;draw();return}for(const k in kv['p'+P.n]||{})put(k,null);go(P.n,0)}};
+document.addEventListener('click',e=>{const m=e.target.closest('[data-mt]');if(m)say('s'+m.dataset.mt,String(AF[0][0]))});
 document.addEventListener('click',e=>{const b=e.target.closest('button');
   if(!b){if(e.target.closest('#board')){hush();toggle()}return}
-  const d=b.dataset;if(d.z){pz(d.z);return}if(d.y){say(d.y,d.f);return}if(!(d.a==='bad'||d.ja||d.en||d.v||d.j))hush();
+  const d=b.dataset;if(d.z){pz(d.z);return}if(d.y){say(d.y,d.f);return}
+  if(d.tt){mtt=d.tt==='1';try{localStorage.setItem('eiken-chobun-otot',d.tt)}catch(e){}if(full)draw();else{tdraw();if(!mtt)paint(1)}return}
+  if(d.of){mon.has(d.of)?mon.delete(d.of):mon.add(d.of);try{localStorage.setItem('eiken-chobun-otof',[...mon].join(''))}catch(e){}oflag();return}
+  if(d.ot){mo=d.ot==='1';try{localStorage.setItem('eiken-chobun-oto',d.ot)}catch(e){}document.querySelectorAll('[data-ot]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.ot==='1')===mo));$('obd').hidden=!mo;if(mo)odraw();else{$('obd').innerHTML='';mst=''}return}
+  if(!(d.a==='bad'||d.ja||d.en||d.v||d.j))hush();
   if(d.p)go(+d.p,0);else if(d.s)go(P.n,+d.s);else if(d.a)A[d.a]();
   else if(d.q){const i=+d.q,k=+d.k;qs.add(i);put('q'+i,k);if(k!==P.Q[i].a)dput(P.n+'q'+i,k);draw()}
   else if(d.lf){lf=+d.lf;draw()}
